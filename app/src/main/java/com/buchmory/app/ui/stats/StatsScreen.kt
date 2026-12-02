@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -96,7 +97,13 @@ fun StatsContent(
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatTile(Icons.Outlined.Schedule, "Reading time", formatDuration(y.secondsRead), Modifier.weight(1f))
+                    if (y.secondsRead > 0) {
+                        StatTile(Icons.Outlined.Schedule, "Reading time", formatDuration(y.secondsRead), Modifier.weight(1f))
+                    } else {
+                        // No timed sessions: show pace instead of a misleading "0m".
+                        val perDay = if (y.daysRead > 0) y.pagesRead / y.daysRead else 0
+                        StatTile(Icons.Outlined.Speed, "Pages per reading day", perDay.toString(), Modifier.weight(1f))
+                    }
                     StatTile(Icons.Outlined.CalendarMonth, "Days read", y.daysRead.toString(), Modifier.weight(1f))
                 }
             }

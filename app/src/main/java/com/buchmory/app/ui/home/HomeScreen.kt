@@ -362,7 +362,11 @@ private fun WeekSummary(state: HomeUiState) {
         SummaryTile(
             icon = Icons.AutoMirrored.Outlined.MenuBook,
             value = "${state.pagesThisWeek}",
-            label = "pages · ${formatDuration(state.secondsThisWeek)} this week",
+            label = if (state.secondsThisWeek > 0) {
+                "pages · ${formatDuration(state.secondsThisWeek)} this week"
+            } else {
+                "pages this week"
+            },
             modifier = Modifier.weight(1f),
         )
     }

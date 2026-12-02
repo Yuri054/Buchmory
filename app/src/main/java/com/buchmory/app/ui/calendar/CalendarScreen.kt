@@ -67,7 +67,10 @@ fun CalendarContent(
             item {
                 MonthHeader(state.month, viewModel::previousMonth, viewModel::nextMonth, viewModel::goToToday)
                 Text(
-                    "${state.monthDays} days · ${state.monthPages} pages · ${formatDuration(state.monthSeconds)}",
+                    buildString {
+                        append("${state.monthDays} days · ${state.monthPages} pages")
+                        if (state.monthSeconds > 0) append(" · ${formatDuration(state.monthSeconds)}")
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
