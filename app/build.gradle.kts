@@ -16,8 +16,9 @@ android {
         applicationId = "com.buchmory.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // CI passes the run number so every build counts upwards.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionName = System.getenv("BUCHMORY_VERSION")?.takeIf { it.isNotBlank() } ?: "1.0-dev"
     }
 
     signingConfigs {

@@ -4,6 +4,14 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Publish a release with this version (e.g. 1.1); leave empty to only build"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -30,8 +38,19 @@ jobs:
       - name: Build release APK
         env:
           BUCHMORY_KEYSTORE_PASSWORD: ${{ secrets.BUCHMORY_KEYSTORE_PASSWORD }}
+          BUCHMORY_VERSION: ${{ inputs.version }}
         run: ./gradlew assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: buchmory-apk
           path: app/build/outputs/apk/release/*.apk
+      - name: Publish release
+        if: ${{ inputs.version != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "Buchmory-$VERSION.apk"
+          gh release create "v$VERSION" "Buchmory-$VERSION.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Buchmory $VERSION" --notes-file .github/release-notes.md
