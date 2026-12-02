@@ -1,4 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.buchmory.app.ui.stats
 
@@ -30,14 +29,11 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -60,17 +56,19 @@ import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
 
+/** Yearly reading statistics. Shown inside the Insights tab. */
 @Composable
-fun StatsScreen(
+fun StatsContent(
     onBookClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: StatsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val y = state.year
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Statistics") }) }) { padding ->
+    run {
         LazyColumn(
-            Modifier.padding(padding).fillMaxSize(),
+            modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

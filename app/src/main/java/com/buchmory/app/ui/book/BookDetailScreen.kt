@@ -305,13 +305,16 @@ private fun ProgressCard(book: Book, sessions: List<ReadingSession>, onLog: () -
 
 @Composable
 private fun DatesRow(book: Book) {
-    if (book.startDate == null && book.finishDate == null) return
+    if (book.startDate == null && book.finishDate == null && book.targetDate == null) return
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         book.startDate?.let { DateTile("Started", it.formatted(), Modifier.weight(1f)) }
         book.finishDate?.let { DateTile("Finished", it.formatted(), Modifier.weight(1f)) }
+        if (book.finishDate == null) {
+            book.targetDate?.let { DateTile("Target", it.formatted(), Modifier.weight(1f)) }
+        }
     }
 }
 

@@ -1,4 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.buchmory.app.ui.calendar
 
@@ -21,14 +20,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -53,32 +49,23 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
+/** Month calendar showing the cover of what you read each day. Shown inside the Insights tab. */
 @Composable
-fun CalendarScreen(
+fun CalendarContent(
     onBookClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val selectedEntries = state.byDate[state.selected].orEmpty()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Reading calendar") },
-                actions = {
-                    IconButton(onClick = viewModel::goToToday) {
-                        Icon(Icons.Outlined.Today, contentDescription = "Go to today")
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    run {
         LazyColumn(
-            Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
         ) {
             item {
-                MonthHeader(state.month, viewModel::previousMonth, viewModel::nextMonth)
+                MonthHeader(state.month, viewModel::previousMonth, viewModel::nextMonth, viewModel::goToToday)
                 Text(
                     "${state.monthDays} days · ${state.monthPages} pages · ${formatDuration(state.monthSeconds)}",
                     style = MaterialTheme.typography.bodyMedium,
@@ -113,7 +100,7 @@ fun CalendarScreen(
 }
 
 @Composable
-private fun MonthHeader(month: YearMonth, onPrev: () -> Unit, onNext: () -> Unit) {
+private fun MonthHeader(month: YearMonth, onPrev: () -> Unit, onNext: () -> Unit, onToday: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -129,6 +116,9 @@ private fun MonthHeader(month: YearMonth, onPrev: () -> Unit, onNext: () -> Unit
         )
         IconButton(onClick = onNext) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next month")
+        }
+        IconButton(onClick = onToday) {
+            Icon(Icons.Outlined.Today, contentDescription = "Go to today")
         }
     }
 }

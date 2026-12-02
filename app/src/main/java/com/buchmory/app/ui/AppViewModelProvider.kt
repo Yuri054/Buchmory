@@ -10,7 +10,10 @@ import com.buchmory.app.data.BookRepository
 import com.buchmory.app.ui.book.BookDetailViewModel
 import com.buchmory.app.ui.calendar.CalendarViewModel
 import com.buchmory.app.ui.edit.EditBookViewModel
+import com.buchmory.app.ui.home.HomeViewModel
 import com.buchmory.app.ui.library.LibraryViewModel
+import com.buchmory.app.ui.notes.NotesViewModel
+import com.buchmory.app.ui.settings.SettingsViewModel
 import com.buchmory.app.ui.search.SearchViewModel
 import com.buchmory.app.ui.stats.StatsViewModel
 
@@ -21,9 +24,13 @@ object AppViewModelProvider {
         initializer { EditBookViewModel(createSavedStateHandle(), repository()) }
         initializer { CalendarViewModel(repository()) }
         initializer { StatsViewModel(repository()) }
-        initializer { SearchViewModel(repository()) }
+        initializer { SearchViewModel(createSavedStateHandle(), repository(), app().settings) }
+        initializer { HomeViewModel(repository(), app().settings) }
+        initializer { NotesViewModel(repository()) }
+        initializer { SettingsViewModel(app().settings, app().backupManager) }
     }
 }
 
-private fun CreationExtras.repository(): BookRepository =
-    (this[APPLICATION_KEY] as BuchmoryApplication).repository
+private fun CreationExtras.app(): BuchmoryApplication = this[APPLICATION_KEY] as BuchmoryApplication
+
+private fun CreationExtras.repository(): BookRepository = app().repository

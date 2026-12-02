@@ -1,6 +1,9 @@
 package com.buchmory.app.ui.search
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.buchmory.app.data.AppSettings
+import com.buchmory.app.data.SearchLanguage
 import androidx.lifecycle.viewModelScope
 import com.buchmory.app.data.BookRepository
 import com.buchmory.app.data.BookSearchResult
@@ -24,20 +27,26 @@ sealed interface SearchState {
 }
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-class SearchViewModel(private val repository: BookRepository) : ViewModel() {
-    private val _query = MutableStateFlow("")
+class SearchViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val repository: BookRepository,
+    private val settings: AppSettings,
+) : ViewModel() {
+    /** Set when opened from the barcode scanner. */
+    private val _query = MutableStateFlow(savedStateHandle.get<String>("query").orEmpty())
+    val language: StateFlow<SearchLanguage> = settings.searchLanguage
     val query: StateFlow<String> = _query.asStateFlow()
     private val retries = MutableStateFlow(0)
 
-    val state: StateFlow<SearchState> = combine(_query.debounce(450), retries) { q, _ -> q.trim() }
-        .transformLatest { q ->
+    val state: StateFlow<SearchState> = combine(_query.debounce(450), language, retries) { q, lang, _ -> q.trim() to lang }
+        .transformLatest { (q, lang) ->
             if (q.length < 2) {
                 emit(SearchState.Idle)
                 return@transformLatest
             }
             emit(SearchState.Loading)
             emit(
-                runCatching { repository.searchBooks(q) }.fold(
+                runCatching { repository.searchBooks(q, lang) }.fold(
                     onSuccess = { if (it.isEmpty()) SearchState.NoResults else SearchState.Results(it) },
                     onFailure = { SearchState.Error(it.message ?: "Search failed") },
                 ),
@@ -47,4 +56,5 @@ class SearchViewModel(private val repository: BookRepository) : ViewModel() {
 
     fun setQuery(text: String) { _query.value = text }
     fun retry() { retries.value++ }
+    fun setLanguage(value: SearchLanguage) = settings.setSearchLanguage(value)
 }

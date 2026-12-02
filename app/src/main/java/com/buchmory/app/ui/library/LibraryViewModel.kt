@@ -11,6 +11,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
+enum class LibrarySort(val label: String) {
+    STATUS("Status"),
+    RECENT("Recently added"),
+    TITLE("Title"),
+    AUTHOR("Author"),
+    RATING("Rating"),
+    FINISHED("Date finished"),
+}
+
 data class LibraryUiState(
     val books: List<Book> = emptyList(),
     val filter: ReadingStatus? = null,
@@ -18,6 +27,7 @@ data class LibraryUiState(
     val counts: Map<ReadingStatus, Int> = emptyMap(),
     val total: Int = 0,
     val gridView: Boolean = false,
+    val sort: LibrarySort = LibrarySort.STATUS,
     val loading: Boolean = true,
 )
 
@@ -25,17 +35,18 @@ class LibraryViewModel(repository: BookRepository) : ViewModel() {
     private val filter = MutableStateFlow<ReadingStatus?>(null)
     private val query = MutableStateFlow("")
     private val gridView = MutableStateFlow(false)
+    private val sort = MutableStateFlow(LibrarySort.STATUS)
 
     val uiState: StateFlow<LibraryUiState> = combine(
-        repository.observeBooks(), filter, query, gridView,
-    ) { books, f, q, grid ->
+        repository.observeBooks(), filter, query, gridView, sort,
+    ) { books, f, q, grid, order ->
         val visible = books
             .filter { f == null || it.status == f }
             .filter {
                 q.isBlank() || it.title.contains(q, ignoreCase = true) ||
                     it.author.contains(q, ignoreCase = true)
             }
-            .sortedWith(compareBy<Book> { it.status.ordinal }.thenByDescending { it.createdAt })
+            .sortedWith(comparatorFor(order))
         LibraryUiState(
             books = visible,
             filter = f,
@@ -43,6 +54,7 @@ class LibraryViewModel(repository: BookRepository) : ViewModel() {
             counts = books.groupingBy { it.status }.eachCount(),
             total = books.size,
             gridView = grid,
+            sort = order,
             loading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
@@ -50,4 +62,16 @@ class LibraryViewModel(repository: BookRepository) : ViewModel() {
     fun setFilter(status: ReadingStatus?) { filter.value = status }
     fun setQuery(text: String) { query.value = text }
     fun toggleGrid() { gridView.value = !gridView.value }
+    fun setSort(value: LibrarySort) { sort.value = value }
+
+    private fun comparatorFor(order: LibrarySort): Comparator<Book> = when (order) {
+        LibrarySort.STATUS -> compareBy<Book> { it.status.ordinal }.thenByDescending { it.createdAt }
+        LibrarySort.RECENT -> compareByDescending<Book> { it.createdAt }
+        LibrarySort.TITLE -> compareBy<Book, String>(String.CASE_INSENSITIVE_ORDER) { it.title }
+        LibrarySort.AUTHOR -> compareBy<Book, String>(String.CASE_INSENSITIVE_ORDER) { it.author.ifBlank { "\uFFFF" } }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
+        LibrarySort.RATING -> compareByDescending<Book> { it.rating }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
+        LibrarySort.FINISHED -> compareByDescending<Book> { it.finishDate?.toEpochDay() ?: Long.MIN_VALUE }
+            .thenByDescending { it.createdAt }
+    }
 }

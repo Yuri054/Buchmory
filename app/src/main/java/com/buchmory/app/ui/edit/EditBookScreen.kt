@@ -61,7 +61,7 @@ import com.buchmory.app.ui.components.RatingBar
 import com.buchmory.app.ui.components.formatted
 import java.time.LocalDate
 
-private enum class DateField { START, FINISH }
+private enum class DateField { START, FINISH, TARGET }
 
 @Composable
 fun EditBookScreen(
@@ -211,6 +211,9 @@ fun EditBookScreen(
                 DateChip("Finished", form.finishDate, onClick = { pickingDate = DateField.FINISH }) {
                     viewModel.update { it.copy(finishDate = null) }
                 }
+                DateChip("Target", form.targetDate, onClick = { pickingDate = DateField.TARGET }) {
+                    viewModel.update { it.copy(targetDate = null) }
+                }
             }
 
             Text("Rating", style = MaterialTheme.typography.titleSmall)
@@ -235,11 +238,19 @@ fun EditBookScreen(
 
     pickingDate?.let { field ->
         DatePickerModal(
-            initial = if (field == DateField.START) form.startDate else form.finishDate,
+            initial = when (field) {
+                DateField.START -> form.startDate
+                DateField.FINISH -> form.finishDate
+                DateField.TARGET -> form.targetDate
+            },
             onDismiss = { pickingDate = null },
             onPick = { date ->
                 viewModel.update {
-                    if (field == DateField.START) it.copy(startDate = date) else it.copy(finishDate = date)
+                    when (field) {
+                        DateField.START -> it.copy(startDate = date)
+                        DateField.FINISH -> it.copy(finishDate = date)
+                        DateField.TARGET -> it.copy(targetDate = date)
+                    }
                 }
             },
         )

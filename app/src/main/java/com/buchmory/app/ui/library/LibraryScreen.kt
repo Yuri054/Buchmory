@@ -24,12 +24,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -48,6 +51,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -95,7 +99,7 @@ fun LibraryScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     } else {
-                        Text("My Library")
+                        Text("Library")
                     }
                 },
                 navigationIcon = {
@@ -115,6 +119,23 @@ fun LibraryScreen(
                     } else {
                         IconButton(onClick = { searching = true }) {
                             Icon(Icons.Filled.Search, contentDescription = "Search")
+                        }
+                        Box {
+                            var sortMenu by remember { mutableStateOf(false) }
+                            IconButton(onClick = { sortMenu = true }) {
+                                Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "Sort")
+                            }
+                            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                LibrarySort.entries.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option.label) },
+                                        onClick = { viewModel.setSort(option); sortMenu = false },
+                                        leadingIcon = {
+                                            if (option == state.sort) Icon(Icons.Filled.Check, contentDescription = "Selected")
+                                        },
+                                    )
+                                }
+                            }
                         }
                         IconButton(onClick = viewModel::toggleGrid) {
                             Icon(
@@ -230,6 +251,9 @@ private fun BookGridItem(book: Book, onClick: () -> Unit) {
                 progress = { book.progress() },
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
+        }
+        if (book.status == ReadingStatus.FINISHED && book.rating > 0) {
+            RatingBar(book.rating, starSize = 12.dp, modifier = Modifier.padding(top = 6.dp))
         }
         Text(
             book.title,

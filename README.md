@@ -5,26 +5,27 @@ Kotlin, Jetpack Compose and **Material 3** (Material You dynamic colour on Andro
 
 ## Features
 
-- **Library**: all your books with a reading status (Reading, Want to read,
-  Finished, Paused, Dropped), filter chips, search by title or author, and a list or grid view.
-- **Online book search**: tap "Add book" and search by title, author or ISBN.
-  [Google Books](https://developers.google.com/books) and [Open Library](https://openlibrary.org/developers/api)
-  are searched at the same time and the results merged (no API key needed). Picking a result fills in the
-  title, author, publisher, page count, ISBN and description, and downloads the cover.
-  You can still add a book manually.
-- **Book details**
-  - Progress (% and pages), tap to change the status, and a 1–5 star rating.
-  - **Log reading** sheet with a built-in stopwatch, the page reached and the date.
-    Logging moves the book to *Reading*. Reaching the last page marks it *Finished*.
-  - Reading speed (pages per hour) and an estimate of the time left.
-  - **Memos & quotes** with optional page numbers.
-  - Full reading history. Deleting the latest session rolls the page back.
-- **Add / edit book**: title, author, publisher, page counts, status, start and finish dates
-  (Material date picker), rating, review, and a cover photo from the system photo picker.
-- **Reading calendar**: a month grid that shows the cover of the book you read each day.
-  Tap a day to see its sessions.
-- **Statistics** for any year: books finished, pages read, reading time, days read,
-  current and longest streak, monthly bar charts, finished books, and library breakdown.
+The bottom bar has four tabs: **Home**, **Library**, **Notes** and **Insights**.
+
+- **Home**
+  - Swipe between the books you're reading. Each card shows the day of reading, page and progress,
+    how many notes you have, and the days left until your target date.
+  - **Read** opens the reading timer to log a session. **Note** saves a thought or a quote.
+  - Your reading streak, pages and time this week, your yearly goal, and books to read later.
+- **Add a book** (the + button)
+  - **Search online**: Google Books and Open Library are searched at the same time and the results are merged.
+    No API key is needed. You can filter by language. Picking a result fills in the details and downloads the cover.
+  - **Scan barcode** uses Google's code scanner, so no camera permission is needed.
+  - **Enter manually**.
+- **Library**: every book with a status (Reading, Want to read, Finished, Paused, Dropped). Filter, search,
+  sort (status, recently added, title, author, rating, date finished), and list or grid view.
+- **Notes**: all memos and quotes from every book, with search and filters.
+- **Insights**: yearly statistics (books, pages, time, streaks, monthly charts) and a reading calendar
+  that shows the cover of what you read each day.
+- **Book details**: progress, a rating, status, dates (started, finished, target), a description, a review,
+  notes, and the reading history.
+- **Settings** (gear icon on Home): yearly goal, search language, theme, dynamic colour, and
+  **backup and restore** to a `.zip` file you can keep on Google Drive or elsewhere.
 
 All data is stored on the device in a Room (SQLite) database. The app only goes online to search for books and download covers.
 

@@ -17,6 +17,23 @@ enum class SearchSource(val label: String) {
     OPEN_LIBRARY("Open Library"),
 }
 
+/** Language filter for online search, with the codes each catalogue expects. */
+enum class SearchLanguage(val label: String, val googleCode: String, val openLibraryCode: String) {
+    ANY("Any language", "", ""),
+    ENGLISH("English", "en", "eng"),
+    GERMAN("German", "de", "ger"),
+    FRENCH("French", "fr", "fre"),
+    SPANISH("Spanish", "es", "spa"),
+    ITALIAN("Italian", "it", "ita"),
+    PORTUGUESE("Portuguese", "pt", "por"),
+    DUTCH("Dutch", "nl", "dut"),
+    RUSSIAN("Russian", "ru", "rus"),
+    POLISH("Polish", "pl", "pol"),
+    JAPANESE("Japanese", "ja", "jpn"),
+    KOREAN("Korean", "ko", "kor"),
+    CHINESE("Chinese", "zh", "chi"),
+}
+
 /** One book found by online search. */
 data class BookSearchResult(
     val title: String,
@@ -185,10 +202,12 @@ private fun JSONArray?.strings(): List<String> =
 /** Searches Google Books and Open Library in parallel. Neither needs an API key. */
 class BookSearchService {
 
-    suspend fun search(query: String): List<BookSearchResult> = coroutineScope {
+    suspend fun search(query: String, language: SearchLanguage = SearchLanguage.ANY): List<BookSearchResult> = coroutineScope {
         val isbn = BookSearchParser.asIsbn(query)
-        val google = async { runCatching { searchGoogle(query, isbn) } }
-        val openLibrary = async { runCatching { searchOpenLibrary(query, isbn) } }
+        // An ISBN identifies one edition, so the language filter would only get in the way.
+        val lang = if (isbn != null) SearchLanguage.ANY else language
+        val google = async { runCatching { searchGoogle(query, isbn, lang) } }
+        val openLibrary = async { runCatching { searchOpenLibrary(query, isbn, lang) } }
         val g = google.await()
         val ol = openLibrary.await()
         if (g.isFailure && ol.isFailure) {
@@ -197,18 +216,20 @@ class BookSearchService {
         BookSearchParser.merge(g.getOrDefault(emptyList()), ol.getOrDefault(emptyList()))
     }
 
-    private suspend fun searchGoogle(query: String, isbn: String?): List<BookSearchResult> {
+    private suspend fun searchGoogle(query: String, isbn: String?, lang: SearchLanguage): List<BookSearchResult> {
         val q = if (isbn != null) "isbn:$isbn" else query
+        val langParam = if (lang.googleCode.isNotEmpty()) "&langRestrict=${lang.googleCode}" else ""
         val url = "https://www.googleapis.com/books/v1/volumes?q=${q.encode()}" +
-            "&maxResults=20&printType=books" +
+            "&maxResults=20&printType=books$langParam" +
             "&fields=items(volumeInfo(title,subtitle,authors,publisher,publishedDate," +
             "description,pageCount,industryIdentifiers,imageLinks))"
         return BookSearchParser.parseGoogleBooks(get(url))
     }
 
-    private suspend fun searchOpenLibrary(query: String, isbn: String?): List<BookSearchResult> {
+    private suspend fun searchOpenLibrary(query: String, isbn: String?, lang: SearchLanguage): List<BookSearchResult> {
         val param = if (isbn != null) "isbn=$isbn" else "q=${query.encode()}"
-        val url = "https://openlibrary.org/search.json?$param&limit=20" +
+        val langParam = if (lang.openLibraryCode.isNotEmpty()) "&language=${lang.openLibraryCode}" else ""
+        val url = "https://openlibrary.org/search.json?$param&limit=20$langParam" +
             "&fields=title,subtitle,author_name,publisher,first_publish_year," +
             "number_of_pages_median,cover_i,isbn"
         return BookSearchParser.parseOpenLibrary(get(url))

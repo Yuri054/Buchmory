@@ -26,6 +26,15 @@ interface BookDao {
 
     @Delete
     suspend fun delete(book: Book)
+
+    @Query("SELECT * FROM books")
+    suspend fun getAll(): List<Book>
+
+    @Insert
+    suspend fun insertAll(books: List<Book>)
+
+    @Query("DELETE FROM books")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -47,6 +56,15 @@ interface SessionDao {
 
     @Delete
     suspend fun delete(session: ReadingSession)
+
+    @Query("SELECT * FROM sessions")
+    suspend fun getAll(): List<ReadingSession>
+
+    @Insert
+    suspend fun insertAll(sessions: List<ReadingSession>)
+
+    @Query("DELETE FROM sessions")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -62,4 +80,25 @@ interface MemoDao {
 
     @Delete
     suspend fun delete(memo: Memo)
+
+    @Query(
+        """
+        SELECT m.*, b.title AS bookTitle, b.author AS bookAuthor, b.coverPath AS coverPath
+        FROM memos m INNER JOIN books b ON m.bookId = b.id
+        ORDER BY m.createdAt DESC
+        """
+    )
+    fun observeAllEntries(): Flow<List<MemoEntry>>
+
+    @Query("SELECT bookId, COUNT(*) AS count FROM memos GROUP BY bookId")
+    fun observeCounts(): Flow<List<BookCount>>
+
+    @Query("SELECT * FROM memos")
+    suspend fun getAll(): List<Memo>
+
+    @Insert
+    suspend fun insertAll(memos: List<Memo>)
+
+    @Query("DELETE FROM memos")
+    suspend fun deleteAll()
 }

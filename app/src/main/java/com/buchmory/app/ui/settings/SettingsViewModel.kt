@@ -1,0 +1,43 @@
+package com.buchmory.app.ui.settings
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.buchmory.app.data.AppSettings
+import com.buchmory.app.data.BackupManager
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+
+class SettingsViewModel(
+    val settings: AppSettings,
+    private val backup: BackupManager,
+) : ViewModel() {
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    private val _messages = Channel<String>(Channel.BUFFERED)
+    val messages = _messages.receiveAsFlow()
+
+    fun export(uri: Uri) = perform("Backup failed") {
+        val s = backup.export(uri)
+        "Backed up ${s.books} books, ${s.sessions} sessions and ${s.memos} notes"
+    }
+
+    fun restore(uri: Uri) = perform("Restore failed") {
+        val s = backup.restore(uri)
+        "Restored ${s.books} books, ${s.sessions} sessions and ${s.memos} notes"
+    }
+
+    private fun perform(failure: String, block: suspend () -> String) {
+        viewModelScope.launch {
+            _busy.value = true
+            val message = runCatching { block() }.getOrElse { "$failure: ${it.message ?: it.javaClass.simpleName}" }
+            _busy.value = false
+            _messages.send(message)
+        }
+    }
+}

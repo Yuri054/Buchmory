@@ -20,11 +20,18 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.automirrored.outlined.ManageSearch
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +47,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -55,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.buchmory.app.data.BookSearchResult
+import com.buchmory.app.data.SearchLanguage
 import com.buchmory.app.ui.AppViewModelProvider
 import com.buchmory.app.ui.components.BookCover
 
@@ -68,9 +78,11 @@ fun SearchScreen(
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
+    var languageMenu by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(Unit) { if (query.isEmpty()) focusRequester.requestFocus() }
 
     Scaffold(
         topBar = {
@@ -105,45 +117,64 @@ fun SearchScreen(
             )
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize().imePadding()) {
-            when (val s = state) {
-                SearchState.Idle -> Message(
-                    Icons.AutoMirrored.Outlined.ManageSearch,
-                    "Search for a book",
-                    "Results come from Google Books and Open Library. Pick one to fill in the details and cover.",
-                    onAddManually,
+        Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                AssistChip(
+                    onClick = { languageMenu = true },
+                    label = { Text("Language: ${language.label}") },
+                    leadingIcon = { Icon(Icons.Outlined.Language, contentDescription = null, Modifier.size(AssistChipDefaults.IconSize)) },
+                    trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(AssistChipDefaults.IconSize)) },
                 )
-                SearchState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                SearchState.NoResults -> Message(
-                    Icons.AutoMirrored.Outlined.ManageSearch,
-                    "No books found",
-                    "Check the spelling or try the author's name or the ISBN.",
-                    onAddManually,
-                )
-                is SearchState.Error -> Message(
-                    Icons.Outlined.CloudOff,
-                    "Couldn't search",
-                    "${s.message}. Check your internet connection.",
-                    onAddManually,
-                    onRetry = viewModel::retry,
-                )
-                is SearchState.Results -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-                    items(s.books) { book ->
-                        ResultItem(book, onClick = { onPick(book) })
+                DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
+                    SearchLanguage.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option.label) },
+                            onClick = { viewModel.setLanguage(option); languageMenu = false },
+                            leadingIcon = { if (option == language) Icon(Icons.Filled.Check, contentDescription = "Selected") },
+                        )
                     }
-                    item {
-                        Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                "Can't find your edition?",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            TextButton(onClick = onAddManually) { Text("Add it manually") }
+                }
+            }
+            Box(Modifier.fillMaxSize()) {
+                when (val s = state) {
+                    SearchState.Idle -> Message(
+                        Icons.AutoMirrored.Outlined.ManageSearch,
+                        "Search for a book",
+                        "Results come from Google Books and Open Library. Pick one to fill in the details and cover.",
+                        onAddManually,
+                    )
+                    SearchState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                    SearchState.NoResults -> Message(
+                        Icons.AutoMirrored.Outlined.ManageSearch,
+                        "No books found",
+                        "Check the spelling or try the author's name or the ISBN.",
+                        onAddManually,
+                    )
+                    is SearchState.Error -> Message(
+                        Icons.Outlined.CloudOff,
+                        "Couldn't search",
+                        "${s.message}. Check your internet connection.",
+                        onAddManually,
+                        onRetry = viewModel::retry,
+                    )
+                    is SearchState.Results -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                        items(s.books) { book ->
+                            ResultItem(book, onClick = { onPick(book) })
+                        }
+                        item {
+                            Column(
+                                Modifier.fillMaxWidth().padding(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    "Can't find your edition?",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                TextButton(onClick = onAddManually) { Text("Add it manually") }
+                            }
                         }
                     }
                 }

@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.LocalLibrary
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -18,6 +20,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -28,22 +33,28 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.buchmory.app.data.BookSearchResult
+import com.buchmory.app.ui.add.AddBookSheet
 import com.buchmory.app.ui.book.BookDetailScreen
-import com.buchmory.app.ui.calendar.CalendarScreen
 import com.buchmory.app.ui.edit.EditBookScreen
+import com.buchmory.app.ui.home.HomeScreen
+import com.buchmory.app.ui.insights.InsightsScreen
 import com.buchmory.app.ui.library.LibraryScreen
+import com.buchmory.app.ui.notes.NotesScreen
 import com.buchmory.app.ui.search.SearchScreen
-import com.buchmory.app.ui.stats.StatsScreen
+import com.buchmory.app.ui.settings.SettingsScreen
 
 object Routes {
+    const val HOME = "home"
     const val LIBRARY = "library"
-    const val CALENDAR = "calendar"
-    const val STATS = "stats"
+    const val NOTES = "notes"
+    const val INSIGHTS = "insights"
+    const val SETTINGS = "settings"
     const val BOOK = "book/{bookId}"
-    const val SEARCH = "search"
+    const val SEARCH = "search?query={query}"
     const val EDIT = "edit?bookId={bookId}&draft={draft}"
 
     fun book(id: Long) = "book/$id"
+    fun search(query: String? = null) = if (query == null) "search" else "search?query=${Uri.encode(query)}"
     fun edit(id: Long? = null) = if (id == null) "edit" else "edit?bookId=$id"
     fun editDraft(result: BookSearchResult) = "edit?draft=${Uri.encode(result.toJson())}"
 }
@@ -54,9 +65,10 @@ private enum class TopLevel(
     val icon: ImageVector,
     val selectedIcon: ImageVector,
 ) {
+    HOME(Routes.HOME, "Home", Icons.Outlined.Home, Icons.Filled.Home),
     LIBRARY(Routes.LIBRARY, "Library", Icons.Outlined.LocalLibrary, Icons.Filled.LocalLibrary),
-    CALENDAR(Routes.CALENDAR, "Calendar", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
-    STATS(Routes.STATS, "Stats", Icons.Outlined.BarChart, Icons.Filled.BarChart),
+    NOTES(Routes.NOTES, "Notes", Icons.Outlined.EditNote, Icons.Filled.EditNote),
+    INSIGHTS(Routes.INSIGHTS, "Insights", Icons.Outlined.Insights, Icons.Filled.Insights),
 }
 
 @Composable
@@ -65,6 +77,7 @@ fun BuchmoryAppUi() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = TopLevel.entries.any { it.route == currentRoute }
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         // Each screen draws its own top bar and handles system insets itself.
@@ -93,22 +106,32 @@ fun BuchmoryAppUi() {
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = Routes.LIBRARY,
+            startDestination = Routes.HOME,
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),
         ) {
+            composable(Routes.HOME) {
+                HomeScreen(
+                    onBookClick = { navController.navigate(Routes.book(it)) },
+                    onAddBook = { showAddSheet = true },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                )
+            }
             composable(Routes.LIBRARY) {
                 LibraryScreen(
                     onBookClick = { navController.navigate(Routes.book(it)) },
-                    onAddBook = { navController.navigate(Routes.SEARCH) },
+                    onAddBook = { showAddSheet = true },
                 )
             }
-            composable(Routes.CALENDAR) {
-                CalendarScreen(onBookClick = { navController.navigate(Routes.book(it)) })
+            composable(Routes.NOTES) {
+                NotesScreen(onBookClick = { navController.navigate(Routes.book(it)) })
             }
-            composable(Routes.STATS) {
-                StatsScreen(onBookClick = { navController.navigate(Routes.book(it)) })
+            composable(Routes.INSIGHTS) {
+                InsightsScreen(onBookClick = { navController.navigate(Routes.book(it)) })
+            }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 Routes.BOOK,
@@ -119,7 +142,16 @@ fun BuchmoryAppUi() {
                     onEdit = { navController.navigate(Routes.edit(it)) },
                 )
             }
-            composable(Routes.SEARCH) {
+            composable(
+                Routes.SEARCH,
+                arguments = listOf(
+                    navArgument("query") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                ),
+            ) {
                 SearchScreen(
                     onBack = { navController.popBackStack() },
                     onPick = { navController.navigate(Routes.editDraft(it)) },
@@ -145,7 +177,7 @@ fun BuchmoryAppUi() {
                     onSaved = { id, isNew ->
                         if (isNew) {
                             // Leave search and the form behind; land on the new book.
-                            navController.popBackStack(Routes.LIBRARY, inclusive = false)
+                            navController.popBackStack(navController.graph.findStartDestination().id, inclusive = false)
                             navController.navigate(Routes.book(id))
                         } else {
                             navController.popBackStack()
@@ -154,5 +186,14 @@ fun BuchmoryAppUi() {
                 )
             }
         }
+    }
+
+    if (showAddSheet) {
+        AddBookSheet(
+            onDismiss = { showAddSheet = false },
+            onSearch = { navController.navigate(Routes.search()) },
+            onScanned = { isbn -> navController.navigate(Routes.search(isbn)) },
+            onManual = { navController.navigate(Routes.edit()) },
+        )
     }
 }

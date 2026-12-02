@@ -34,6 +34,8 @@ data class Book(
     val createdAt: Long = System.currentTimeMillis(),
     @ColumnInfo(defaultValue = "''") val isbn: String = "",
     @ColumnInfo(defaultValue = "''") val description: String = "",
+    /** Date the reader wants to finish by. */
+    val targetDate: LocalDate? = null,
 )
 
 /** Reading progress between 0 and 1. */
@@ -93,3 +95,13 @@ data class SessionEntry(
     val bookTitle: String,
     val coverPath: String?,
 )
+
+/** A memo joined with the book it belongs to. */
+data class MemoEntry(
+    @Embedded val memo: Memo,
+    val bookTitle: String,
+    val bookAuthor: String,
+    val coverPath: String?,
+)
+
+data class BookCount(val bookId: Long, val count: Int)

@@ -20,7 +20,8 @@ class BookRepository(
     private val search = BookSearchService()
 
     /** Online search across Google Books and Open Library. */
-    suspend fun searchBooks(query: String): List<BookSearchResult> = search.search(query)
+    suspend fun searchBooks(query: String, language: SearchLanguage = SearchLanguage.ANY): List<BookSearchResult> =
+        search.search(query, language)
 
     /** Downloads a cover from a search result into app storage. */
     suspend fun importCoverFromUrl(url: String): String? = withContext(Dispatchers.IO) {
@@ -37,6 +38,8 @@ class BookRepository(
     fun observeSessions(bookId: Long): Flow<List<ReadingSession>> = sessions.observeForBook(bookId)
     fun observeAllSessions(): Flow<List<SessionEntry>> = sessions.observeAllEntries()
     fun observeMemos(bookId: Long): Flow<List<Memo>> = memos.observeForBook(bookId)
+    fun observeAllMemos(): Flow<List<MemoEntry>> = memos.observeAllEntries()
+    fun observeMemoCounts(): Flow<List<BookCount>> = memos.observeCounts()
 
     suspend fun getBook(id: Long): Book? = books.get(id)
 

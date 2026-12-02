@@ -29,6 +29,7 @@ data class BookForm(
     val coverPath: String? = null,
     val isbn: String = "",
     val description: String = "",
+    val targetDate: LocalDate? = null,
 ) {
     val total: Int get() = totalPages.toIntOrNull() ?: 0
     val current: Int get() = currentPage.toIntOrNull() ?: 0
@@ -51,6 +52,7 @@ data class BookForm(
             coverPath = book.coverPath,
             isbn = book.isbn,
             description = book.description,
+            targetDate = book.targetDate,
         )
 
         fun from(result: BookSearchResult) = BookForm(
@@ -155,6 +157,7 @@ class EditBookViewModel(
                 coverPath = f.coverPath,
                 isbn = f.isbn.trim(),
                 description = f.description.trim(),
+                targetDate = f.targetDate,
             )
             val id = repository.saveBook(book)
             // Remove cover files that are no longer used.
