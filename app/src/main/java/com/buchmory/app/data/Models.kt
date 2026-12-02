@@ -16,6 +16,19 @@ enum class ReadingStatus(val label: String) {
     DROPPED("Dropped"),
 }
 
+enum class BookFormat(val label: String) {
+    PAPERBACK("Paperback"),
+    HARDCOVER("Hardcover"),
+    EBOOK("E-book"),
+    AUDIOBOOK("Audiobook"),
+}
+
+/** How progress is tracked: by page number, or by percentage (handy for e-books and audiobooks). */
+enum class ProgressUnit(val label: String) {
+    PAGE("Pages"),
+    PERCENT("Percent"),
+}
+
 @Entity(tableName = "books")
 data class Book(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -36,11 +49,24 @@ data class Book(
     @ColumnInfo(defaultValue = "''") val description: String = "",
     /** Date the reader wants to finish by. */
     val targetDate: LocalDate? = null,
+    @ColumnInfo(defaultValue = "'PAPERBACK'") val format: BookFormat = BookFormat.PAPERBACK,
+    @ColumnInfo(defaultValue = "'PAGE'") val progressUnit: ProgressUnit = ProgressUnit.PAGE,
 )
+
+/** Total in the book's progress unit (100 for percent), or 0 when unknown. */
+val Book.total: Int get() = if (progressUnit == ProgressUnit.PERCENT) 100 else totalPages
+
+/** "p. 42" or "42%", depending on the book's progress unit. */
+fun Book.position(value: Int): String =
+    if (progressUnit == ProgressUnit.PERCENT) "$value%" else "p. $value"
+
+/** "16 pages" or "16%" for an amount read. */
+fun Book.amount(value: Int): String =
+    if (progressUnit == ProgressUnit.PERCENT) "$value%" else if (value == 1) "1 page" else "$value pages"
 
 /** Reading progress between 0 and 1. */
 fun Book.progress(): Float =
-    if (totalPages <= 0) 0f else (currentPage.toFloat() / totalPages).coerceIn(0f, 1f)
+    if (total <= 0) 0f else (currentPage.toFloat() / total).coerceIn(0f, 1f)
 
 @Entity(
     tableName = "sessions",

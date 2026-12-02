@@ -8,6 +8,7 @@ import com.buchmory.app.data.BookRepository
 import com.buchmory.app.data.Memo
 import com.buchmory.app.data.ReadingSession
 import com.buchmory.app.data.ReadingStatus
+import com.buchmory.app.data.total
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -37,7 +38,7 @@ class BookDetailViewModel(
             status = status,
             startDate = if (status == ReadingStatus.READING || status == ReadingStatus.FINISHED) b.startDate ?: today else b.startDate,
             finishDate = if (status == ReadingStatus.FINISHED) b.finishDate ?: today else b.finishDate,
-            currentPage = if (status == ReadingStatus.FINISHED && b.totalPages > 0) b.totalPages else b.currentPage,
+            currentPage = if (status == ReadingStatus.FINISHED && b.total > 0) b.total else b.currentPage,
         )
     }
 

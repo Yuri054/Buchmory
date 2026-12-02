@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.UUID
 
 class BookRepository(
@@ -60,9 +63,12 @@ class BookRepository(
         endPage: Int,
         durationSeconds: Long,
         date: LocalDate,
+        /** When the session started; defaults to the current time of day on [date]. */
+        startedAt: Long = LocalDateTime.of(date, LocalTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
     ) = db.withTransaction {
         val book = books.get(bookId) ?: return@withTransaction
-        val clampedEnd = if (book.totalPages > 0) endPage.coerceIn(0, book.totalPages) else endPage.coerceAtLeast(0)
+        val total = book.total
+        val clampedEnd = if (total > 0) endPage.coerceIn(0, total) else endPage.coerceAtLeast(0)
         sessions.insert(
             ReadingSession(
                 bookId = bookId,
@@ -70,9 +76,10 @@ class BookRepository(
                 startPage = book.currentPage,
                 endPage = clampedEnd,
                 durationSeconds = durationSeconds,
+                createdAt = startedAt,
             )
         )
-        val finished = book.totalPages > 0 && clampedEnd >= book.totalPages
+        val finished = total > 0 && clampedEnd >= total
         val newStatus = when {
             finished -> ReadingStatus.FINISHED
             book.status == ReadingStatus.FINISHED -> ReadingStatus.FINISHED
@@ -86,6 +93,16 @@ class BookRepository(
                 finishDate = if (finished) book.finishDate ?: date else book.finishDate,
             )
         )
+    }
+
+    /** Saves an edited session and keeps the book's current page in line with its history. */
+    suspend fun updateSession(original: ReadingSession, updated: ReadingSession) = db.withTransaction {
+        sessions.update(updated)
+        val book = books.get(updated.bookId) ?: return@withTransaction
+        if (book.currentPage == original.endPage || updated.endPage > book.currentPage) {
+            val latest = sessions.maxEndPage(book.id) ?: return@withTransaction
+            books.update(book.copy(currentPage = latest))
+        }
     }
 
     /** Deletes a session; removing the latest one rolls the book's page back to where it started. */

@@ -39,6 +39,7 @@ import com.buchmory.app.ui.edit.EditBookScreen
 import com.buchmory.app.ui.home.HomeScreen
 import com.buchmory.app.ui.insights.InsightsScreen
 import com.buchmory.app.ui.library.LibraryScreen
+import com.buchmory.app.ui.log.LogSessionScreen
 import com.buchmory.app.ui.notes.NotesScreen
 import com.buchmory.app.ui.search.SearchScreen
 import com.buchmory.app.ui.settings.SettingsScreen
@@ -52,10 +53,13 @@ object Routes {
     const val BOOK = "book/{bookId}"
     const val SEARCH = "search?query={query}"
     const val EDIT = "edit?bookId={bookId}&draft={draft}"
+    const val LOG = "log/{bookId}?sessionId={sessionId}"
 
     fun book(id: Long) = "book/$id"
     fun search(query: String? = null) = if (query == null) "search" else "search?query=${Uri.encode(query)}"
     fun edit(id: Long? = null) = if (id == null) "edit" else "edit?bookId=$id"
+    fun log(bookId: Long, sessionId: Long? = null) =
+        if (sessionId == null) "log/$bookId" else "log/$bookId?sessionId=$sessionId"
     fun editDraft(result: BookSearchResult) = "edit?draft=${Uri.encode(result.toJson())}"
 }
 
@@ -116,6 +120,7 @@ fun BuchmoryAppUi() {
                     onBookClick = { navController.navigate(Routes.book(it)) },
                     onAddBook = { showAddSheet = true },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onLogReading = { navController.navigate(Routes.log(it)) },
                 )
             }
             composable(Routes.LIBRARY) {
@@ -140,7 +145,21 @@ fun BuchmoryAppUi() {
                 BookDetailScreen(
                     onBack = { navController.popBackStack() },
                     onEdit = { navController.navigate(Routes.edit(it)) },
+                    onLogReading = { navController.navigate(Routes.log(it)) },
+                    onEditSession = { bookId, sessionId -> navController.navigate(Routes.log(bookId, sessionId)) },
                 )
+            }
+            composable(
+                Routes.LOG,
+                arguments = listOf(
+                    navArgument("bookId") { type = NavType.LongType },
+                    navArgument("sessionId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                ),
+            ) {
+                LogSessionScreen(onClose = { navController.popBackStack() })
             }
             composable(
                 Routes.SEARCH,

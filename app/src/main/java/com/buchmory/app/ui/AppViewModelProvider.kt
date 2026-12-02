@@ -12,6 +12,7 @@ import com.buchmory.app.ui.calendar.CalendarViewModel
 import com.buchmory.app.ui.edit.EditBookViewModel
 import com.buchmory.app.ui.home.HomeViewModel
 import com.buchmory.app.ui.library.LibraryViewModel
+import com.buchmory.app.ui.log.LogSessionViewModel
 import com.buchmory.app.ui.notes.NotesViewModel
 import com.buchmory.app.ui.settings.SettingsViewModel
 import com.buchmory.app.ui.search.SearchViewModel
@@ -27,6 +28,7 @@ object AppViewModelProvider {
         initializer { SearchViewModel(createSavedStateHandle(), repository(), app().settings) }
         initializer { HomeViewModel(repository(), app().settings) }
         initializer { NotesViewModel(repository()) }
+        initializer { LogSessionViewModel(createSavedStateHandle(), repository()) }
         initializer { SettingsViewModel(app().settings, app().backupManager) }
     }
 }

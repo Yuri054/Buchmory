@@ -8,7 +8,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.buchmory.app.data.Book
+import com.buchmory.app.data.BookFormat
 import com.buchmory.app.data.BookRepository
+import com.buchmory.app.data.ProgressUnit
 import com.buchmory.app.data.BookSearchResult
 import com.buchmory.app.data.ReadingStatus
 import kotlinx.coroutines.MainScope
@@ -30,11 +32,15 @@ data class BookForm(
     val isbn: String = "",
     val description: String = "",
     val targetDate: LocalDate? = null,
+    val format: BookFormat = BookFormat.PAPERBACK,
+    val progressUnit: ProgressUnit = ProgressUnit.PAGE,
 ) {
     val total: Int get() = totalPages.toIntOrNull() ?: 0
     val current: Int get() = currentPage.toIntOrNull() ?: 0
+    /** Highest allowed progress value in the chosen unit. */
+    private val limit: Int get() = if (progressUnit == ProgressUnit.PERCENT) 100 else total
     val pageError: String?
-        get() = if (total > 0 && current > total) "Can't be more than $total" else null
+        get() = if (limit > 0 && current > limit) "Can't be more than $limit" else null
     val isValid: Boolean get() = title.isNotBlank() && pageError == null
 
     companion object {
@@ -53,6 +59,8 @@ data class BookForm(
             isbn = book.isbn,
             description = book.description,
             targetDate = book.targetDate,
+            format = book.format,
+            progressUnit = book.progressUnit,
         )
 
         fun from(result: BookSearchResult) = BookForm(
@@ -111,8 +119,24 @@ class EditBookViewModel(
             status = status,
             startDate = if (status == ReadingStatus.READING || status == ReadingStatus.FINISHED) f.startDate ?: today else f.startDate,
             finishDate = if (status == ReadingStatus.FINISHED) f.finishDate ?: today else f.finishDate,
-            currentPage = if (status == ReadingStatus.FINISHED && f.total > 0) f.totalPages else f.currentPage,
+            currentPage = when {
+                status != ReadingStatus.FINISHED -> f.currentPage
+                f.progressUnit == ProgressUnit.PERCENT -> "100"
+                f.total > 0 -> f.totalPages
+                else -> f.currentPage
+            },
         )
+    }
+
+    /** Switching unit converts the current position so progress stays the same. */
+    fun setProgressUnit(unit: ProgressUnit) = update { f ->
+        if (f.progressUnit == unit) return@update f
+        val converted = when {
+            f.total <= 0 || f.current == 0 -> f.current
+            unit == ProgressUnit.PERCENT -> (f.current * 100 / f.total).coerceAtMost(100)
+            else -> f.current * f.total / 100
+        }
+        f.copy(progressUnit = unit, currentPage = if (converted > 0) converted.toString() else "")
     }
 
     fun pickCover(uri: Uri) {
@@ -158,6 +182,8 @@ class EditBookViewModel(
                 isbn = f.isbn.trim(),
                 description = f.description.trim(),
                 targetDate = f.targetDate,
+                format = f.format,
+                progressUnit = f.progressUnit,
             )
             val id = repository.saveBook(book)
             // Remove cover files that are no longer used.

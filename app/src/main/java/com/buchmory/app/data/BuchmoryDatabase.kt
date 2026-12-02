@@ -20,7 +20,7 @@ class Converters {
 
 @Database(
     entities = [Book::class, ReadingSession::class, Memo::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -45,6 +45,14 @@ abstract class BuchmoryDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 4 adds the book format and progress unit. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE books ADD COLUMN format TEXT NOT NULL DEFAULT 'PAPERBACK'")
+                db.execSQL("ALTER TABLE books ADD COLUMN progressUnit TEXT NOT NULL DEFAULT 'PAGE'")
+            }
+        }
+
         @Volatile
         private var instance: BuchmoryDatabase? = null
 
@@ -55,7 +63,7 @@ abstract class BuchmoryDatabase : RoomDatabase() {
                     BuchmoryDatabase::class.java,
                     "buchmory.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }

@@ -57,6 +57,12 @@ interface SessionDao {
     @Delete
     suspend fun delete(session: ReadingSession)
 
+    @Update
+    suspend fun update(session: ReadingSession)
+
+    @Query("SELECT MAX(endPage) FROM sessions WHERE bookId = :bookId")
+    suspend fun maxEndPage(bookId: Long): Int?
+
     @Query("SELECT * FROM sessions")
     suspend fun getAll(): List<ReadingSession>
 

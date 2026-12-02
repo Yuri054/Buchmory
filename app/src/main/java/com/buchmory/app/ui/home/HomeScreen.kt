@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Event
@@ -64,9 +65,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.buchmory.app.data.Book
+import com.buchmory.app.data.ProgressUnit
+import com.buchmory.app.data.position
 import com.buchmory.app.data.progress
+import com.buchmory.app.data.total
 import com.buchmory.app.ui.AppViewModelProvider
-import com.buchmory.app.ui.book.LogReadingSheet
 import com.buchmory.app.ui.book.MemoDialog
 import com.buchmory.app.ui.components.BookCover
 import com.buchmory.app.ui.components.formatDuration
@@ -79,11 +82,11 @@ fun HomeScreen(
     onBookClick: (Long) -> Unit,
     onAddBook: () -> Unit,
     onOpenSettings: () -> Unit,
+    onLogReading: (bookId: Long) -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    var loggingBookId by rememberSaveable { mutableStateOf<Long?>(null) }
     var notingBookId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Scaffold(
@@ -128,7 +131,7 @@ fun HomeScreen(
                     ReadingPager(
                         cards = state.reading,
                         onOpen = onBookClick,
-                        onLog = { loggingBookId = it },
+                        onLog = onLogReading,
                         onNote = { notingBookId = it },
                     )
                 }
@@ -140,17 +143,6 @@ fun HomeScreen(
         }
     }
 
-    val loggingBook = state.reading.firstOrNull { it.book.id == loggingBookId }?.book
-    if (loggingBook != null) {
-        LogReadingSheet(
-            book = loggingBook,
-            onDismiss = { loggingBookId = null },
-            onSave = { page, seconds, date ->
-                viewModel.logReading(loggingBook.id, page, seconds, date)
-                loggingBookId = null
-            },
-        )
-    }
     val notingBook = state.reading.firstOrNull { it.book.id == notingBookId }?.book
     if (notingBook != null) {
         MemoDialog(
@@ -263,12 +255,12 @@ private fun ReadingBookCard(card: ReadingCard, onOpen: () -> Unit, onLog: () -> 
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    "p. ${book.currentPage}",
+                    book.position(book.currentPage),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                if (book.totalPages > 0) {
-                    Text(
+                if (book.total > 0) {
+                    if (book.progressUnit == ProgressUnit.PAGE) Text(
                         " / ${book.totalPages}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -278,7 +270,7 @@ private fun ReadingBookCard(card: ReadingCard, onOpen: () -> Unit, onLog: () -> 
                     Text("${(book.progress() * 100).toInt()}%", style = MaterialTheme.typography.labelLarge)
                 }
             }
-            if (book.totalPages > 0) {
+            if (book.total > 0) {
                 LinearProgressIndicator(
                     progress = { book.progress() },
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -304,9 +296,9 @@ private fun ReadingBookCard(card: ReadingCard, onOpen: () -> Unit, onLog: () -> 
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = onLog, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Outlined.Timer, contentDescription = null, Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Bookmark, contentDescription = null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Read")
+                    Text("Log")
                 }
                 OutlinedButton(onClick = onNote, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Outlined.EditNote, contentDescription = null, Modifier.size(18.dp))

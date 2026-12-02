@@ -38,6 +38,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -53,6 +56,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.buchmory.app.data.BookFormat
+import com.buchmory.app.data.ProgressUnit
 import com.buchmory.app.data.ReadingStatus
 import com.buchmory.app.ui.AppViewModelProvider
 import com.buchmory.app.ui.components.BookCover
@@ -170,7 +175,7 @@ fun EditBookScreen(
                 OutlinedTextField(
                     value = form.currentPage,
                     onValueChange = { v -> viewModel.update { it.copy(currentPage = v.filter(Char::isDigit).take(6)) } },
-                    label = { Text("Current page") },
+                    label = { Text(if (form.progressUnit == ProgressUnit.PERCENT) "Progress %" else "Current page") },
                     isError = pageError != null,
                     supportingText = if (pageError != null) { { Text(pageError) } } else null,
                     singleLine = true,
@@ -187,6 +192,32 @@ fun EditBookScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            Text("Format", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BookFormat.entries.forEach { format ->
+                    val selected = form.format == format
+                    FilterChip(
+                        selected = selected,
+                        onClick = { viewModel.update { it.copy(format = format) } },
+                        label = { Text(format.label) },
+                        leadingIcon = if (selected) {
+                            { Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+                        } else null,
+                    )
+                }
+            }
+
+            Text("Track progress by", style = MaterialTheme.typography.titleSmall)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                ProgressUnit.entries.forEachIndexed { index, unit ->
+                    SegmentedButton(
+                        selected = form.progressUnit == unit,
+                        onClick = { viewModel.setProgressUnit(unit) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = ProgressUnit.entries.size),
+                    ) { Text(unit.label) }
+                }
+            }
 
             Text("Status", style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

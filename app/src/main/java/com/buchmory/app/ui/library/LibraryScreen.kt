@@ -66,6 +66,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.buchmory.app.data.Book
 import com.buchmory.app.data.ReadingStatus
 import com.buchmory.app.data.progress
+import com.buchmory.app.data.total
 import com.buchmory.app.ui.AppViewModelProvider
 import com.buchmory.app.ui.components.BookCover
 import com.buchmory.app.ui.components.RatingBar
@@ -218,7 +219,7 @@ private fun BookListItem(book: Book, onClick: () -> Unit) {
                 when {
                     book.status == ReadingStatus.FINISHED && book.rating > 0 ->
                         RatingBar(book.rating, starSize = 14.dp, modifier = Modifier.padding(top = 4.dp))
-                    book.totalPages > 0 && book.status != ReadingStatus.WANT_TO_READ -> {
+                    book.total > 0 && book.status != ReadingStatus.WANT_TO_READ -> {
                         Spacer(Modifier.height(6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             LinearProgressIndicator(
@@ -246,7 +247,7 @@ private fun BookGridItem(book: Book, onClick: () -> Unit) {
             .fillMaxWidth(),
     ) {
         BookCover(book.title, book.coverPath, width = null)
-        if (book.status == ReadingStatus.READING && book.totalPages > 0) {
+        if (book.status == ReadingStatus.READING && book.total > 0) {
             LinearProgressIndicator(
                 progress = { book.progress() },
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),

@@ -2,7 +2,29 @@
 
 package com.buchmory.app.ui.book
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import com.buchmory.app.data.ProgressUnit
+import com.buchmory.app.data.position
+import com.buchmory.app.data.total
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,13 +94,15 @@ import com.buchmory.app.ui.components.formatted
 fun BookDetailScreen(
     onBack: () -> Unit,
     onEdit: (Long) -> Unit,
+    onLogReading: (bookId: Long) -> Unit,
+    onEditSession: (bookId: Long, sessionId: Long) -> Unit,
     viewModel: BookDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val book by viewModel.book.collectAsStateWithLifecycle()
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val memos by viewModel.memos.collectAsStateWithLifecycle()
 
-    var showLogSheet by rememberSaveable { mutableStateOf(false) }
+    var newestFirst by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var editingMemoId by rememberSaveable { mutableStateOf<Long?>(null) } // 0 = new memo
 
@@ -116,7 +140,8 @@ fun BookDetailScreen(
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
             item { Header(b, onStatus = viewModel::setStatus, onRate = viewModel::setRating) }
-            item { ProgressCard(b, sessions, onLog = { showLogSheet = true }) }
+            item { InfoCards(b, onClick = { onEdit(b.id) }) }
+            item { ProgressCard(b, sessions, onLog = { onLogReading(b.id) }) }
             item { DatesRow(b) }
             if (b.description.isNotBlank()) {
                 item {
@@ -147,25 +172,41 @@ fun BookDetailScreen(
             items(memos, key = { "memo-${it.id}" }) { memo ->
                 MemoCard(memo, onEdit = { editingMemoId = memo.id }, onDelete = { viewModel.deleteMemo(memo) })
             }
-            item { SectionTitle("Reading history (${sessions.size})") }
-            if (sessions.isEmpty()) {
-                item { Hint("Log a reading session to start your history.") }
+            item {
+                SectionTitle("Reading history") {
+                    TextButton(onClick = { newestFirst = !newestFirst }) {
+                        Icon(
+                            if (newestFirst) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (newestFirst) "Newest" else "Oldest")
+                    }
+                }
+                OutlinedButton(
+                    onClick = { onLogReading(b.id) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Add reading session")
+                }
             }
-            items(sessions, key = { "session-${it.id}" }) { session ->
-                SessionRow(session, onDelete = { viewModel.deleteSession(session) })
+            if (sessions.isEmpty()) {
+                item { Hint("Your reading sessions will appear here, day by day.") }
+            }
+            val days = historyDays(b, sessions, newestFirst)
+            items(days, key = { "day-${it.date}" }) { day ->
+                HistoryDayCard(
+                    book = b,
+                    day = day,
+                    onEdit = { onEditSession(b.id, it.id) },
+                    onDelete = { viewModel.deleteSession(it) },
+                )
             }
         }
 
-        if (showLogSheet) {
-            LogReadingSheet(
-                book = b,
-                onDismiss = { showLogSheet = false },
-                onSave = { page, seconds, date ->
-                    viewModel.logReading(page, seconds, date)
-                    showLogSheet = false
-                },
-            )
-        }
         editingMemoId?.let { id ->
             val existing = memos.firstOrNull { it.id == id }
             MemoDialog(
@@ -255,39 +296,40 @@ private fun ProgressCard(book: Book, sessions: List<ReadingSession>, onLog: () -
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    if (book.totalPages > 0) "${(book.progress() * 100).toInt()}%" else "p. ${book.currentPage}",
+                    if (book.total > 0) "${(book.progress() * 100).toInt()}%" else book.position(book.currentPage),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    if (book.totalPages > 0) "${book.currentPage} / ${book.totalPages} pages"
-                    else "Add the page count to see your progress",
+                    when {
+                        book.progressUnit == ProgressUnit.PERCENT -> "read"
+                        book.totalPages > 0 -> "${book.currentPage} / ${book.totalPages} pages"
+                        else -> "Add the page count to see your progress"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
-            if (book.totalPages > 0) {
+            if (book.total > 0) {
                 LinearProgressIndicator(progress = { book.progress() }, modifier = Modifier.fillMaxWidth())
             }
             val totalSeconds = sessions.sumOf { it.durationSeconds }
-            val totalPages = sessions.sumOf { it.pagesRead }
-            if (sessions.isNotEmpty()) {
+            val timedAmount = sessions.filter { it.durationSeconds > 0 }.sumOf { it.pagesRead }
+            if (totalSeconds > 0) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
                         buildString {
                             append("${formatDuration(totalSeconds)} read")
-                            if (totalSeconds >= 60 && totalPages > 0) {
-                                val pagesPerHour = totalPages * 3600 / totalSeconds
-                                append(" · $pagesPerHour pages/hour")
-                            }
-                            if (book.totalPages > 0 && totalSeconds > 0 && totalPages > 0 &&
-                                book.currentPage < book.totalPages
-                            ) {
-                                val remaining = (book.totalPages - book.currentPage).toLong() * totalSeconds / totalPages
-                                append(" · ~${formatDuration(remaining)} left")
+                            if (totalSeconds >= 60 && timedAmount > 0) {
+                                val perHour = timedAmount * 3600 / totalSeconds
+                                append(if (book.progressUnit == ProgressUnit.PERCENT) " · $perHour%/hour" else " · $perHour pages/hour")
+                                if (book.total > 0 && book.currentPage < book.total) {
+                                    val remaining = (book.total - book.currentPage).toLong() * totalSeconds / timedAmount
+                                    append(" · ~${formatDuration(remaining)} left")
+                                }
                             }
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -295,10 +337,49 @@ private fun ProgressCard(book: Book, sessions: List<ReadingSession>, onLog: () -
                 }
             }
             Button(onClick = onLog, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Outlined.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Log reading")
+                Text("Save reading session")
             }
+        }
+    }
+}
+
+/** Format / progress unit / length, like a book's spec sheet. Tapping opens the editor. */
+@Composable
+private fun InfoCards(book: Book, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        InfoCard(Icons.AutoMirrored.Outlined.MenuBook, "Format", book.format.label, onClick, Modifier.weight(1f))
+        InfoCard(Icons.Outlined.Bookmark, "Progress", book.progressUnit.label, onClick, Modifier.weight(1f))
+        InfoCard(
+            Icons.Outlined.Description,
+            "Length",
+            if (book.totalPages > 0) "${book.totalPages} p." else "—",
+            onClick,
+            Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun InfoCard(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    OutlinedCard(onClick = onClick, modifier = modifier) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(4.dp))
+                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(value, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -384,25 +465,157 @@ private fun MemoCard(memo: Memo, onEdit: () -> Unit, onDelete: () -> Unit) {
     }
 }
 
+/** One day of the reading history. */
+private data class HistoryDay(
+    val date: LocalDate,
+    val dayNumber: Int,
+    val startedHere: Boolean,
+    val sessions: List<ReadingSession>,
+)
+
+private fun historyDays(book: Book, sessions: List<ReadingSession>, newestFirst: Boolean): List<HistoryDay> {
+    if (sessions.isEmpty()) return emptyList()
+    val first = listOfNotNull(book.startDate, sessions.minOf { it.date }).min()
+    val days = sessions.groupBy { it.date }.map { (date, list) ->
+        HistoryDay(
+            date = date,
+            dayNumber = ChronoUnit.DAYS.between(first, date).toInt() + 1,
+            startedHere = date == book.startDate,
+            sessions = list.sortedBy { it.createdAt },
+        )
+    }.sortedBy { it.date }
+    return if (newestFirst) days.reversed().map { it.copy(sessions = it.sessions.reversed()) } else days
+}
+
+private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+
 @Composable
-private fun SessionRow(session: ReadingSession, onDelete: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(session.date.formatted()) },
-        supportingContent = {
-            Text(
-                buildString {
-                    append("p. ${session.startPage} → ${session.endPage} (${session.pagesRead} pages)")
-                    if (session.durationSeconds > 0) append(" · ${formatDuration(session.durationSeconds)}")
-                },
-            )
-        },
-        trailingContent = {
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Outlined.Delete, contentDescription = "Delete session")
+private fun HistoryDayCard(
+    book: Book,
+    day: HistoryDay,
+    onEdit: (ReadingSession) -> Unit,
+    onDelete: (ReadingSession) -> Unit,
+) {
+    ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 12.dp)) {
+                Text("Day ${day.dayNumber}", style = MaterialTheme.typography.titleMedium)
+                HorizontalDivider(Modifier.weight(1f).padding(horizontal = 12.dp))
+                Text(
+                    day.date.formatted(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-        },
-    )
-    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            val entries = buildList<ReadingSession?> {
+                if (day.startedHere) add(null) // "Started reading" marker
+                addAll(day.sessions)
+            }
+            entries.forEachIndexed { index, session ->
+                TimelineEntry(
+                    book = book,
+                    session = session,
+                    isLast = index == entries.lastIndex,
+                    onEdit = { session?.let(onEdit) },
+                    onDelete = { session?.let(onDelete) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimelineEntry(
+    book: Book,
+    session: ReadingSession?,
+    isLast: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val lineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        // Timeline rail: a dot with a line down to the next entry.
+        Box(Modifier.width(32.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+            if (!isLast) {
+                Box(
+                    Modifier
+                        .padding(top = 28.dp)
+                        .width(2.dp)
+                        .fillMaxHeight()
+                        .background(lineColor),
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.padding(top = 10.dp).size(28.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (session == null) Icons.AutoMirrored.Outlined.MenuBook else Icons.Filled.Bookmark,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            if (session == null) {
+                Text(
+                    "Started reading",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 6.dp),
+                )
+            } else {
+                Text(
+                    Instant.ofEpochMilli(session.createdAt).atZone(ZoneId.systemDefault()).toLocalTime().format(timeFormat),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        book.position(session.endPage),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        "  (+${session.pagesRead})",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (session.durationSeconds > 0) {
+                        Text(
+                            "  · ${formatDuration(session.durationSeconds)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        if (session != null) {
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "Session options")
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Edit") },
+                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                        onClick = { menu = false; onEdit() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete") },
+                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+                        onClick = { menu = false; onDelete() },
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
