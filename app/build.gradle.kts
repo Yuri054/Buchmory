@@ -5,6 +5,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Set by CI from repository secrets; absent in local builds.
+val sharedKeystore: String? = System.getenv("BUCHMORY_KEYSTORE")
+
 android {
     namespace = "com.buchmory.app"
     compileSdk = 35
@@ -17,6 +20,17 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        if (sharedKeystore != null) {
+            create("shared") {
+                storeFile = file(sharedKeystore)
+                storePassword = System.getenv("BUCHMORY_KEYSTORE_PASSWORD")
+                keyAlias = "buchmory"
+                keyPassword = System.getenv("BUCHMORY_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             // Release builds are compiled ahead of time, shrunk by R8 and use
@@ -25,8 +39,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Sign with the standard debug key so the APK installs directly.
-            signingConfig = signingConfigs.getByName("debug")
+            // A fixed key lets each new build update the previous install.
+            // Without it, fall back to the (per-machine) debug key.
+            signingConfig = signingConfigs.getByName(if (sharedKeystore != null) "shared" else "debug")
         }
     }
     lint {

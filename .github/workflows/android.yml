@@ -17,7 +17,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
+      - name: Load signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BUCHMORY_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/buchmory.jks"
+            echo "BUCHMORY_KEYSTORE=$RUNNER_TEMP/buchmory.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing key secret; using a temporary key."
+          fi
       - name: Build release APK
+        env:
+          BUCHMORY_KEYSTORE_PASSWORD: ${{ secrets.BUCHMORY_KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
