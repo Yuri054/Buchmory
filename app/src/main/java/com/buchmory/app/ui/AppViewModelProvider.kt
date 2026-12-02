@@ -29,7 +29,7 @@ object AppViewModelProvider {
         initializer { HomeViewModel(repository(), app().settings) }
         initializer { NotesViewModel(repository()) }
         initializer { LogSessionViewModel(createSavedStateHandle(), repository()) }
-        initializer { SettingsViewModel(app().settings, app().backupManager) }
+        initializer { SettingsViewModel(app().settings, app().backupManager, app().bookmoryImporter) }
     }
 }
 

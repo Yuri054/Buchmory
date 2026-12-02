@@ -97,6 +97,7 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
         .put("targetDate", targetDate.str()).put("createdAt", createdAt)
         .put("isbn", isbn).put("description", description)
         .put("format", format.name).put("progressUnit", progressUnit.name)
+        .put("tags", JSONArray(tags))
 
     private fun bookFromJson(o: JSONObject) = Book(
         id = o.getLong("id"),
@@ -117,6 +118,7 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
         description = o.optString("description"),
         format = runCatching { BookFormat.valueOf(o.getString("format")) }.getOrDefault(BookFormat.PAPERBACK),
         progressUnit = runCatching { ProgressUnit.valueOf(o.getString("progressUnit")) }.getOrDefault(ProgressUnit.PAGE),
+        tags = o.optJSONArray("tags")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
     )
 
     private fun ReadingSession.toJson() = JSONObject()

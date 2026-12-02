@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.buchmory.app.data.AppSettings
 import com.buchmory.app.data.BackupManager
+import com.buchmory.app.data.BookmoryImporter
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     val settings: AppSettings,
     private val backup: BackupManager,
+    private val bookmory: BookmoryImporter,
 ) : ViewModel() {
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
@@ -30,6 +32,15 @@ class SettingsViewModel(
     fun restore(uri: Uri) = perform("Restore failed") {
         val s = backup.restore(uri)
         "Restored ${s.books} books, ${s.sessions} sessions and ${s.memos} notes"
+    }
+
+    fun importBookmory(uri: Uri) = perform("Import failed") {
+        val r = bookmory.import(uri)
+        buildString {
+            append("Imported ${r.books} books, ${r.sessions} sessions")
+            if (r.notes > 0) append(" and ${r.notes} notes")
+            if (r.skipped > 0) append(" · ${r.skipped} already in your library")
+        }
     }
 
     private fun perform(failure: String, block: suspend () -> String) {

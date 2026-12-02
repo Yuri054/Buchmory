@@ -193,6 +193,15 @@ fun EditBookScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            OutlinedTextField(
+                value = form.tags,
+                onValueChange = { v -> viewModel.update { it.copy(tags = v) } },
+                label = { Text("Tags") },
+                supportingText = { Text("Separate with commas, e.g. History, Biography") },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             Text("Format", style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BookFormat.entries.forEach { format ->

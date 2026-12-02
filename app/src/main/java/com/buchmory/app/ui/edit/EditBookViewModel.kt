@@ -13,6 +13,7 @@ import com.buchmory.app.data.BookRepository
 import com.buchmory.app.data.ProgressUnit
 import com.buchmory.app.data.BookSearchResult
 import com.buchmory.app.data.ReadingStatus
+import com.buchmory.app.data.cleanTags
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -34,6 +35,8 @@ data class BookForm(
     val targetDate: LocalDate? = null,
     val format: BookFormat = BookFormat.PAPERBACK,
     val progressUnit: ProgressUnit = ProgressUnit.PAGE,
+    /** Comma-separated while editing. */
+    val tags: String = "",
 ) {
     val total: Int get() = totalPages.toIntOrNull() ?: 0
     val current: Int get() = currentPage.toIntOrNull() ?: 0
@@ -61,6 +64,7 @@ data class BookForm(
             targetDate = book.targetDate,
             format = book.format,
             progressUnit = book.progressUnit,
+            tags = book.tags.joinToString(", "),
         )
 
         fun from(result: BookSearchResult) = BookForm(
@@ -70,6 +74,7 @@ data class BookForm(
             totalPages = result.pageCount.takeIf { it > 0 }?.toString() ?: "",
             isbn = result.isbn,
             description = result.description,
+            tags = result.tags.joinToString(", "),
         )
     }
 }
@@ -184,6 +189,7 @@ class EditBookViewModel(
                 targetDate = f.targetDate,
                 format = f.format,
                 progressUnit = f.progressUnit,
+                tags = cleanTags(f.tags.split(',')),
             )
             val id = repository.saveBook(book)
             // Remove cover files that are no longer used.

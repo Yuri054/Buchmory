@@ -27,6 +27,8 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
@@ -91,7 +93,7 @@ fun LibraryScreen(
                         TextField(
                             value = state.query,
                             onValueChange = viewModel::setQuery,
-                            placeholder = { Text("Search title or author") },
+                            placeholder = { Text("Search title, author or tag") },
                             singleLine = true,
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
@@ -158,6 +160,7 @@ fun LibraryScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             StatusFilterRow(state, viewModel::setFilter)
+            if (state.allTags.isNotEmpty()) TagFilter(state, viewModel::setTag)
             when {
                 state.loading -> Unit
                 state.books.isEmpty() -> EmptyLibrary(hasBooks = state.total > 0)
@@ -301,3 +304,31 @@ private fun EmptyLibrary(hasBooks: Boolean) {
     }
 }
 
+
+@Composable
+private fun TagFilter(state: LibraryUiState, onSelect: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.padding(horizontal = 16.dp)) {
+        FilterChip(
+            selected = state.tag != null,
+            onClick = { open = true },
+            label = { Text(state.tag?.let { "Tag: $it" } ?: "All tags") },
+            leadingIcon = { Icon(Icons.Outlined.Sell, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("All tags") },
+                onClick = { onSelect(null); open = false },
+                leadingIcon = { if (state.tag == null) Icon(Icons.Filled.Check, contentDescription = "Selected") },
+            )
+            state.allTags.forEach { tag ->
+                DropdownMenuItem(
+                    text = { Text(tag) },
+                    onClick = { onSelect(tag); open = false },
+                    leadingIcon = { if (state.tag == tag) Icon(Icons.Filled.Check, contentDescription = "Selected") },
+                )
+            }
+        }
+    }
+}

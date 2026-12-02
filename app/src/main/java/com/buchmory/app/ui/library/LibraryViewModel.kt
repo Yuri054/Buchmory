@@ -28,6 +28,9 @@ data class LibraryUiState(
     val total: Int = 0,
     val gridView: Boolean = false,
     val sort: LibrarySort = LibrarySort.STATUS,
+    val tag: String? = null,
+    /** All tags in the library, most used first. */
+    val allTags: List<String> = emptyList(),
     val loading: Boolean = true,
 )
 
@@ -36,15 +39,19 @@ class LibraryViewModel(repository: BookRepository) : ViewModel() {
     private val query = MutableStateFlow("")
     private val gridView = MutableStateFlow(false)
     private val sort = MutableStateFlow(LibrarySort.STATUS)
+    private val tag = MutableStateFlow<String?>(null)
+    private val options = combine(gridView, sort, tag) { grid, order, t -> Triple(grid, order, t) }
 
     val uiState: StateFlow<LibraryUiState> = combine(
-        repository.observeBooks(), filter, query, gridView, sort,
-    ) { books, f, q, grid, order ->
+        repository.observeBooks(), filter, query, options,
+    ) { books, f, q, (grid, order, t) ->
         val visible = books
             .filter { f == null || it.status == f }
+            .filter { t == null || it.tags.any { tg -> tg.equals(t, ignoreCase = true) } }
             .filter {
                 q.isBlank() || it.title.contains(q, ignoreCase = true) ||
-                    it.author.contains(q, ignoreCase = true)
+                    it.author.contains(q, ignoreCase = true) ||
+                    it.tags.any { tg -> tg.contains(q, ignoreCase = true) }
             }
             .sortedWith(comparatorFor(order))
         LibraryUiState(
@@ -55,6 +62,10 @@ class LibraryViewModel(repository: BookRepository) : ViewModel() {
             total = books.size,
             gridView = grid,
             sort = order,
+            tag = t,
+            allTags = books.flatMap { it.tags }.groupingBy { it }.eachCount()
+                .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                .map { it.key },
             loading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
@@ -63,6 +74,7 @@ class LibraryViewModel(repository: BookRepository) : ViewModel() {
     fun setQuery(text: String) { query.value = text }
     fun toggleGrid() { gridView.value = !gridView.value }
     fun setSort(value: LibrarySort) { sort.value = value }
+    fun setTag(value: String?) { tag.value = value }
 
     private fun comparatorFor(order: LibrarySort): Comparator<Book> = when (order) {
         LibrarySort.STATUS -> compareBy<Book> { it.status.ordinal }.thenByDescending { it.createdAt }

@@ -140,6 +140,9 @@ fun BookDetailScreen(
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
             item { Header(b, onStatus = viewModel::setStatus, onRate = viewModel::setRating) }
+            if (b.tags.isNotEmpty()) {
+                item { TagChips(b.tags) }
+            }
             item { InfoCards(b, onClick = { onEdit(b.id) }) }
             item { ProgressCard(b, sessions, onLog = { onLogReading(b.id) }) }
             item { DatesRow(b) }
@@ -632,6 +635,22 @@ private fun ExpandableText(text: String) {
             TextButton(onClick = { expanded = !expanded }) {
                 Text(if (expanded) "Show less" else "Show more")
             }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun TagChips(tags: List<String>) {
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        tags.forEach { tag ->
+            androidx.compose.material3.SuggestionChip(
+                onClick = {},
+                label = { Text(tag) },
+            )
         }
     }
 }

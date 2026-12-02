@@ -27,8 +27,23 @@ The bottom bar has four tabs: **Home**, **Library**, **Notes** and **Insights**.
 - **Book details**: format, progress unit (pages or %), progress, rating, status, dates (started, finished,
   target), description, review and notes. A **reading history timeline** is grouped by Day N, and each
   session can be edited or deleted.
-- **Settings** (gear icon on Home): yearly goal, search language, theme, dynamic colour, and
-  **backup and restore** to a `.zip` file you can keep on Google Drive or elsewhere.
+- **Tags** (genres) on every book. They're shown on the book page, editable, searchable, and filterable in
+  the Library. Online search suggests them from Google Books categories and Open Library subjects.
+- **Settings** (gear icon on Home): yearly goal, search language, theme, dynamic colour,
+  **backup and restore** to a `.zip` file you can keep on Google Drive or elsewhere, and
+  **Import from Bookmory**.
+
+### Importing from Bookmory
+
+In Bookmory, make a backup file (`.bookmory`). Then in Buchmory open *Settings → Import from Bookmory* and
+pick that file. Books are **added** to your library, and books already in it (same title and author,
+or same ISBN) are skipped. The import brings over:
+
+- title, authors, publisher, ISBN, description and tags; covers are downloaded
+- status, format (paperback / e-book / audiobook) and pages-or-percent tracking
+- start and finish dates, star rating (rounded to whole stars) and review
+- the page log of each read, which becomes reading sessions on the day they were recorded (in the time zone you were in)
+- notes, if the backup contains any
 
 All data is stored on the device in a Room (SQLite) database. The app only goes online to search for books and download covers.
 

@@ -45,6 +45,7 @@ data class BookSearchResult(
     val isbn: String = "",
     val coverUrl: String? = null,
     val description: String = "",
+    val tags: List<String> = emptyList(),
     val source: SearchSource,
 ) {
     fun toJson(): String = JSONObject()
@@ -57,6 +58,7 @@ data class BookSearchResult(
         .put("isbn", isbn)
         .put("coverUrl", coverUrl ?: JSONObject.NULL)
         .put("description", description)
+        .put("tags", JSONArray(tags))
         .put("source", source.name)
         .toString()
 
@@ -73,6 +75,7 @@ data class BookSearchResult(
                 isbn = o.optString("isbn"),
                 coverUrl = if (o.isNull("coverUrl")) null else o.optString("coverUrl"),
                 description = o.optString("description"),
+                tags = o.optJSONArray("tags").strings(),
                 source = SearchSource.valueOf(o.getString("source")),
             )
         }.getOrNull()
@@ -85,6 +88,7 @@ data class BookSearchResult(
 object BookSearchParser {
 
     private val isbnPattern = Regex("^(97[89])?\\d{9}[\\dX]$")
+    private const val MAX_TAGS = 6
 
     /** Returns the query as a bare ISBN-10/13 if that's what the user typed, else null. */
     fun asIsbn(query: String): String? =
@@ -116,6 +120,8 @@ object BookSearchParser {
                 isbn = isbn,
                 coverUrl = cover,
                 description = stripHtml(info.optString("description")),
+                // Categories look like "History / Europe / Great Britain".
+                tags = cleanTags(info.optJSONArray("categories").strings().flatMap { it.split('/') }).take(MAX_TAGS),
                 source = SearchSource.GOOGLE_BOOKS,
             )
         }
@@ -138,6 +144,8 @@ object BookSearchParser {
                 pageCount = doc.optInt("number_of_pages_median"),
                 isbn = isbns.firstOrNull { it.length == 13 } ?: isbns.firstOrNull().orEmpty(),
                 coverUrl = if (coverId > 0) "https://covers.openlibrary.org/b/id/$coverId-L.jpg" else null,
+                // Subjects are numerous and noisy; keep the first few short ones.
+                tags = cleanTags(doc.optJSONArray("subject").strings().filter { it.length <= 24 }).take(MAX_TAGS),
                 source = SearchSource.OPEN_LIBRARY,
             )
         }
@@ -163,6 +171,7 @@ object BookSearchParser {
                     pageCount = if (g.pageCount > 0) g.pageCount else ol.pageCount,
                     isbn = g.isbn.ifEmpty { ol.isbn },
                     year = g.year ?: ol.year,
+                    tags = g.tags.ifEmpty { ol.tags },
                 )
             } else {
                 merged += ol
@@ -222,7 +231,7 @@ class BookSearchService {
         val url = "https://www.googleapis.com/books/v1/volumes?q=${q.encode()}" +
             "&maxResults=20&printType=books$langParam" +
             "&fields=items(volumeInfo(title,subtitle,authors,publisher,publishedDate," +
-            "description,pageCount,industryIdentifiers,imageLinks))"
+            "description,pageCount,industryIdentifiers,imageLinks,categories))"
         return BookSearchParser.parseGoogleBooks(get(url))
     }
 
@@ -231,7 +240,7 @@ class BookSearchService {
         val langParam = if (lang.openLibraryCode.isNotEmpty()) "&language=${lang.openLibraryCode}" else ""
         val url = "https://openlibrary.org/search.json?$param&limit=20$langParam" +
             "&fields=title,subtitle,author_name,publisher,first_publish_year," +
-            "number_of_pages_median,cover_i,isbn"
+            "number_of_pages_median,cover_i,isbn,subject"
         return BookSearchParser.parseOpenLibrary(get(url))
     }
 

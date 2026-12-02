@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Palette
@@ -83,6 +84,9 @@ fun SettingsScreen(
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         uri?.let(viewModel::export)
+    }
+    val bookmoryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::importBookmory)
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -152,6 +156,16 @@ fun SettingsScreen(
                 leadingContent = { Icon(Icons.Outlined.Restore, contentDescription = null) },
                 headlineContent = { Text("Restore from a file") },
                 supportingContent = { Text("Replaces everything currently in the app") },
+            )
+
+            Section("Import")
+            ListItem(
+                modifier = Modifier.clickable(enabled = !busy) { bookmoryLauncher.launch(arrayOf("*/*")) },
+                leadingContent = { Icon(Icons.Outlined.FileDownload, contentDescription = null) },
+                headlineContent = { Text("Import from Bookmory") },
+                supportingContent = {
+                    Text("Choose a .bookmory backup file. Books, reading history, ratings, reviews and tags are added to your library.")
+                },
             )
 
             Section("About")

@@ -51,7 +51,19 @@ data class Book(
     val targetDate: LocalDate? = null,
     @ColumnInfo(defaultValue = "'PAPERBACK'") val format: BookFormat = BookFormat.PAPERBACK,
     @ColumnInfo(defaultValue = "'PAGE'") val progressUnit: ProgressUnit = ProgressUnit.PAGE,
+    /** Genres / topics, e.g. "History". Stored without a leading '#'. */
+    @ColumnInfo(defaultValue = "''") val tags: List<String> = emptyList(),
 )
+
+/** Normalises user- or import-supplied tags: trims, drops '#', removes duplicates. */
+fun cleanTags(raw: Iterable<String>): List<String> =
+    raw.map { it.trim().removePrefix("#").trim() }
+        .filter { it.isNotEmpty() }
+        .distinctBy { it.lowercase() }
+
+/** Parses "#History #Politics" or "History, Politics". */
+fun parseTags(text: String): List<String> =
+    cleanTags(if (text.contains(',')) text.split(',') else text.split(Regex("\\s+(?=#)|^#")))
 
 /** Total in the book's progress unit (100 for percent), or 0 when unknown. */
 val Book.total: Int get() = if (progressUnit == ProgressUnit.PERCENT) 100 else totalPages
