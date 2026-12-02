@@ -57,6 +57,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.outlined.Spellcheck
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -84,6 +86,7 @@ fun HomeScreen(
     onAddBook: () -> Unit,
     onOpenSettings: () -> Unit,
     onLogReading: (bookId: Long) -> Unit,
+    onAddWord: (bookId: Long) -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -147,6 +150,7 @@ fun HomeScreen(
                         onOpen = onBookClick,
                         onLog = onLogReading,
                         onNote = { notingBookId = it },
+                        onWord = onAddWord,
                     )
                 }
             }
@@ -183,6 +187,7 @@ private fun ReadingPager(
     onOpen: (Long) -> Unit,
     onLog: (Long) -> Unit,
     onNote: (Long) -> Unit,
+    onWord: (Long) -> Unit,
 ) {
     val pagerState = rememberPagerState { cards.size }
     Column {
@@ -198,6 +203,7 @@ private fun ReadingPager(
                 onOpen = { onOpen(card.book.id) },
                 onLog = { onLog(card.book.id) },
                 onNote = { onNote(card.book.id) },
+                onWord = { onWord(card.book.id) },
             )
         }
         if (cards.size > 1) {
@@ -227,7 +233,13 @@ private fun ReadingPager(
 }
 
 @Composable
-private fun ReadingBookCard(card: ReadingCard, onOpen: () -> Unit, onLog: () -> Unit, onNote: () -> Unit) {
+private fun ReadingBookCard(
+    card: ReadingCard,
+    onOpen: () -> Unit,
+    onLog: () -> Unit,
+    onNote: () -> Unit,
+    onWord: () -> Unit,
+) {
     val book = card.book
     ElevatedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
@@ -318,6 +330,9 @@ private fun ReadingBookCard(card: ReadingCard, onOpen: () -> Unit, onLog: () -> 
                     Icon(Icons.Outlined.EditNote, contentDescription = null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Note")
+                }
+                OutlinedIconButton(onClick = onWord) {
+                    Icon(Icons.Outlined.Spellcheck, contentDescription = "Add a word")
                 }
             }
         }

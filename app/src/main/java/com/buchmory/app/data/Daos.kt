@@ -108,3 +108,42 @@ interface MemoDao {
     @Query("DELETE FROM memos")
     suspend fun deleteAll()
 }
+
+@Dao
+interface WordDao {
+    @Query(
+        """
+        SELECT w.*, b.title AS bookTitle, b.author AS bookAuthor
+        FROM words w LEFT JOIN books b ON w.bookId = b.id
+        ORDER BY w.createdAt DESC
+        """
+    )
+    fun observeAllEntries(): Flow<List<WordEntry>>
+
+    @Query("SELECT * FROM words WHERE bookId = :bookId ORDER BY createdAt DESC")
+    fun observeForBook(bookId: Long): Flow<List<SavedWord>>
+
+    @Query("SELECT * FROM words WHERE id = :id")
+    suspend fun get(id: Long): SavedWord?
+
+    @Insert
+    suspend fun insert(word: SavedWord): Long
+
+    @Update
+    suspend fun update(word: SavedWord)
+
+    @Delete
+    suspend fun delete(word: SavedWord)
+
+    @Query("UPDATE words SET sentAt = :time WHERE id = :id")
+    suspend fun markSent(id: Long, time: Long)
+
+    @Query("SELECT * FROM words")
+    suspend fun getAll(): List<SavedWord>
+
+    @Insert
+    suspend fun insertAll(words: List<SavedWord>)
+
+    @Query("DELETE FROM words")
+    suspend fun deleteAll()
+}

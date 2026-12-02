@@ -20,6 +20,8 @@ class BookRepository(
     private val books = db.bookDao()
     private val sessions = db.sessionDao()
     private val memos = db.memoDao()
+    private val words = db.wordDao()
+    private val dictionary = WordLookupService()
     private val search = BookSearchService()
 
     /** Online search across Google Books and Open Library. */
@@ -119,6 +121,19 @@ class BookRepository(
     }
 
     suspend fun deleteMemo(memo: Memo) = memos.delete(memo)
+
+    // ── Words ──
+    fun observeAllWords(): Flow<List<WordEntry>> = words.observeAllEntries()
+    fun observeWords(bookId: Long): Flow<List<SavedWord>> = words.observeForBook(bookId)
+    suspend fun getWord(id: Long): SavedWord? = words.get(id)
+
+    /** Inserts or updates; returns the word's id. */
+    suspend fun saveWord(word: SavedWord): Long =
+        if (word.id == 0L) words.insert(word) else word.id.also { words.update(word) }
+
+    suspend fun deleteWord(word: SavedWord) = words.delete(word)
+    suspend fun markWordSent(id: Long) = words.markSent(id, System.currentTimeMillis())
+    suspend fun lookUpWord(word: String): WordLookupResult = dictionary.lookup(word)
 
     /** Copies a picked image into app storage so it survives the picker's temporary grant. */
     suspend fun importCover(uri: Uri): String? = withContext(Dispatchers.IO) {

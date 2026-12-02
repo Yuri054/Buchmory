@@ -47,6 +47,7 @@ import com.buchmory.app.ui.notes.NotesScreen
 import com.buchmory.app.ui.search.SearchScreen
 import com.buchmory.app.ui.settings.SettingsScreen
 import com.buchmory.app.ui.update.UpdateDialog
+import com.buchmory.app.ui.words.WordEditScreen
 
 object Routes {
     const val HOME = "home"
@@ -58,12 +59,18 @@ object Routes {
     const val SEARCH = "search?query={query}"
     const val EDIT = "edit?bookId={bookId}&draft={draft}"
     const val LOG = "log/{bookId}?sessionId={sessionId}"
+    const val WORD = "word?wordId={wordId}&bookId={bookId}"
 
     fun book(id: Long) = "book/$id"
     fun search(query: String? = null) = if (query == null) "search" else "search?query=${Uri.encode(query)}"
     fun edit(id: Long? = null) = if (id == null) "edit" else "edit?bookId=$id"
     fun log(bookId: Long, sessionId: Long? = null) =
         if (sessionId == null) "log/$bookId" else "log/$bookId?sessionId=$sessionId"
+    fun word(wordId: Long? = null, bookId: Long? = null) = buildString {
+        append("word")
+        val params = listOfNotNull(wordId?.let { "wordId=$it" }, bookId?.let { "bookId=$it" })
+        if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
+    }
     fun editDraft(result: BookSearchResult) = "edit?draft=${Uri.encode(result.toJson())}"
 }
 
@@ -129,6 +136,7 @@ fun BuchmoryAppUi() {
                     onAddBook = { showAddSheet = true },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onLogReading = { navController.navigate(Routes.log(it)) },
+                    onAddWord = { navController.navigate(Routes.word(bookId = it)) },
                 )
             }
             composable(Routes.LIBRARY) {
@@ -138,7 +146,11 @@ fun BuchmoryAppUi() {
                 )
             }
             composable(Routes.NOTES) {
-                NotesScreen(onBookClick = { navController.navigate(Routes.book(it)) })
+                NotesScreen(
+                    onBookClick = { navController.navigate(Routes.book(it)) },
+                    onOpenWord = { navController.navigate(Routes.word(wordId = it)) },
+                    onAddWord = { navController.navigate(Routes.word()) },
+                )
             }
             composable(Routes.INSIGHTS) {
                 InsightsScreen(onBookClick = { navController.navigate(Routes.book(it)) })
@@ -158,6 +170,8 @@ fun BuchmoryAppUi() {
                     onEdit = { navController.navigate(Routes.edit(it)) },
                     onLogReading = { navController.navigate(Routes.log(it)) },
                     onEditSession = { bookId, sessionId -> navController.navigate(Routes.log(bookId, sessionId)) },
+                    onAddWord = { navController.navigate(Routes.word(bookId = it)) },
+                    onOpenWord = { navController.navigate(Routes.word(wordId = it)) },
                 )
             }
             composable(
@@ -171,6 +185,21 @@ fun BuchmoryAppUi() {
                 ),
             ) {
                 LogSessionScreen(onClose = { navController.popBackStack() })
+            }
+            composable(
+                Routes.WORD,
+                arguments = listOf(
+                    navArgument("wordId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                    navArgument("bookId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                ),
+            ) {
+                WordEditScreen(onClose = { navController.popBackStack() })
             }
             composable(
                 Routes.SEARCH,

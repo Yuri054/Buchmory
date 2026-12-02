@@ -17,6 +17,7 @@ import com.buchmory.app.ui.notes.NotesViewModel
 import com.buchmory.app.ui.settings.SettingsViewModel
 import com.buchmory.app.ui.search.SearchViewModel
 import com.buchmory.app.ui.stats.StatsViewModel
+import com.buchmory.app.ui.words.WordEditViewModel
 
 object AppViewModelProvider {
     val Factory = viewModelFactory {
@@ -28,6 +29,7 @@ object AppViewModelProvider {
         initializer { SearchViewModel(createSavedStateHandle(), repository(), app().settings) }
         initializer { HomeViewModel(repository(), app().settings) }
         initializer { NotesViewModel(repository()) }
+        initializer { WordEditViewModel(createSavedStateHandle(), repository()) }
         initializer { LogSessionViewModel(createSavedStateHandle(), repository()) }
         initializer { SettingsViewModel(app().settings, app().backupManager, app().bookmoryImporter) }
     }

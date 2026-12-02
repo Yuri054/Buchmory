@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatQuote
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -63,6 +65,8 @@ import java.time.format.FormatStyle
 @Composable
 fun NotesScreen(
     onBookClick: (Long) -> Unit,
+    onOpenWord: (Long) -> Unit,
+    onAddWord: () -> Unit,
     viewModel: NotesViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,7 +80,7 @@ fun NotesScreen(
                         TextField(
                             value = state.query,
                             onValueChange = viewModel::setQuery,
-                            placeholder = { Text("Search notes") },
+                            placeholder = { Text(if (state.filter == NoteFilter.WORDS) "Search words" else "Search notes") },
                             singleLine = true,
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
@@ -108,6 +112,15 @@ fun NotesScreen(
                 },
             )
         },
+        floatingActionButton = {
+            if (state.filter == NoteFilter.WORDS) {
+                ExtendedFloatingActionButton(
+                    onClick = onAddWord,
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Add word") },
+                )
+            }
+        },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             LazyRow(
@@ -128,6 +141,12 @@ fun NotesScreen(
             }
             when {
                 state.loading -> Unit
+                state.filter == NoteFilter.WORDS -> WordList(
+                    words = state.words,
+                    hasWords = state.totalWords > 0,
+                    onOpenWord = onOpenWord,
+                    onSent = viewModel::markWordSent,
+                )
                 state.notes.isEmpty() -> EmptyNotes(hasNotes = state.total > 0)
                 else -> LazyColumn(
                     contentPadding = PaddingValues(16.dp),

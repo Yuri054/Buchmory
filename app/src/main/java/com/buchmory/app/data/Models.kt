@@ -127,6 +127,45 @@ data class Memo(
     val createdAt: Long = System.currentTimeMillis(),
 )
 
+/**
+ * An interesting word met while reading, with the same fields a Word Nerd
+ * entry has so it can be sent there.
+ */
+@Entity(
+    tableName = "words",
+    foreignKeys = [
+        ForeignKey(
+            entity = Book::class,
+            parentColumns = ["id"],
+            childColumns = ["bookId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [Index("bookId")],
+)
+data class SavedWord(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** The book it was found in, or null. */
+    val bookId: Long? = null,
+    val word: String,
+    val pronunciation: String = "",
+    val partOfSpeech: String = "",
+    val definition: String = "",
+    val origin: String = "",
+    val example: String = "",
+    val page: Int? = null,
+    /** Last time it was sent to Word Nerd, or null if never. */
+    val sentAt: Long? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+/** A saved word with the title and author of its book, if any. */
+data class WordEntry(
+    @Embedded val word: SavedWord,
+    val bookTitle: String?,
+    val bookAuthor: String?,
+)
+
 /** A reading session joined with the book it belongs to. */
 data class SessionEntry(
     @Embedded val session: ReadingSession,

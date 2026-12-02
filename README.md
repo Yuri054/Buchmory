@@ -20,6 +20,12 @@ The bottom bar has four tabs: **Home**, **Library**, **Notes** and **Insights**.
 - **Library**: every book with a status (Reading, Want to read, Finished, Paused, Dropped). Filter, search,
   sort (status, recently added, title, author, rating, date finished), and list or grid view.
 - **Notes**: all memos and quotes from every book, with search and filters.
+- **Words**: keep interesting words you meet while reading (Notes → Words, a book's page,
+  or the word button on a Home card). Type the word and its pronunciation, part of speech,
+  meaning, example and origin fill in from Free Dictionary and Wiktionary; pick another
+  meaning or edit anything. Pronunciations are respelled Word Nerd-style ("sib-uh-RIT-ik").
+- **Word Nerd**: if the [Word Nerd](https://github.com/Yuri054/Word-Nerd) dictionary app is
+  installed, "Save and add to Word Nerd" sends the word there, under its My Words theme.
 - **Insights**: yearly statistics (books, pages, time, streaks, monthly charts) and a reading calendar
   that shows the cover of what you read each day.
 - **Save reading session**: set the date and time, pick the page you reached on a scroll wheel (with %) or

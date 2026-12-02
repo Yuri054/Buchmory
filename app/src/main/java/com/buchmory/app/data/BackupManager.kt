@@ -20,7 +20,7 @@ import java.util.zip.ZipOutputStream
  */
 class BackupManager(private val context: Context, private val db: BuchmoryDatabase) {
 
-    data class Summary(val books: Int, val sessions: Int, val memos: Int)
+    data class Summary(val books: Int, val sessions: Int, val memos: Int, val words: Int = 0)
 
     private val coversDir get() = File(context.filesDir, "covers")
 
@@ -28,12 +28,14 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
         val books = db.bookDao().getAll()
         val sessions = db.sessionDao().getAll()
         val memos = db.memoDao().getAll()
+        val words = db.wordDao().getAll()
         val json = JSONObject()
             .put("format", "buchmory-backup")
             .put("version", 1)
             .put("books", JSONArray(books.map { it.toJson() }))
             .put("sessions", JSONArray(sessions.map { it.toJson() }))
             .put("memos", JSONArray(memos.map { it.toJson() }))
+            .put("words", JSONArray(words.map { it.toJson() }))
         val out = context.contentResolver.openOutputStream(uri) ?: throw IOException("Can't write the file")
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry(DATA_ENTRY))
@@ -45,7 +47,7 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
                 zip.closeEntry()
             }
         }
-        Summary(books.size, sessions.size, memos.size)
+        Summary(books.size, sessions.size, memos.size, words.size)
     }
 
     /** Replaces all current data with the backup's contents. */
@@ -71,6 +73,8 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
         val books = json.getJSONArray("books").objects().map { bookFromJson(it) }
         val sessions = json.getJSONArray("sessions").objects().map { sessionFromJson(it) }
         val memos = json.getJSONArray("memos").objects().map { memoFromJson(it) }
+        // Older backups have no words.
+        val words = json.optJSONArray("words")?.objects()?.map { wordFromJson(it) }.orEmpty()
 
         // Swap the cover images in, then the data.
         coversDir.deleteRecursively()
@@ -79,14 +83,16 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
         staging.deleteRecursively()
 
         db.withTransaction {
+            db.wordDao().deleteAll()
             db.memoDao().deleteAll()
             db.sessionDao().deleteAll()
             db.bookDao().deleteAll()
             db.bookDao().insertAll(books)
             db.sessionDao().insertAll(sessions)
             db.memoDao().insertAll(memos)
+            db.wordDao().insertAll(words)
         }
-        Summary(books.size, sessions.size, memos.size)
+        Summary(books.size, sessions.size, memos.size, words.size)
     }
 
     private fun Book.toJson() = JSONObject()
@@ -146,6 +152,27 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
         text = o.getString("text"),
         page = if (o.isNull("page")) null else o.optInt("page"),
         isQuote = o.optBoolean("isQuote"),
+        createdAt = o.optLong("createdAt"),
+    )
+
+    private fun SavedWord.toJson() = JSONObject()
+        .put("id", id).put("bookId", bookId ?: JSONObject.NULL).put("word", word)
+        .put("pronunciation", pronunciation).put("partOfSpeech", partOfSpeech)
+        .put("definition", definition).put("origin", origin).put("example", example)
+        .put("page", page ?: JSONObject.NULL).put("sentAt", sentAt ?: JSONObject.NULL)
+        .put("createdAt", createdAt)
+
+    private fun wordFromJson(o: JSONObject) = SavedWord(
+        id = o.getLong("id"),
+        bookId = if (o.isNull("bookId")) null else o.optLong("bookId"),
+        word = o.getString("word"),
+        pronunciation = o.optString("pronunciation"),
+        partOfSpeech = o.optString("partOfSpeech"),
+        definition = o.optString("definition"),
+        origin = o.optString("origin"),
+        example = o.optString("example"),
+        page = if (o.isNull("page")) null else o.optInt("page"),
+        sentAt = if (o.isNull("sentAt")) null else o.optLong("sentAt"),
         createdAt = o.optLong("createdAt"),
     )
 

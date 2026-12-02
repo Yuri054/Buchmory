@@ -7,6 +7,7 @@ import com.buchmory.app.data.Book
 import com.buchmory.app.data.BookRepository
 import com.buchmory.app.data.Memo
 import com.buchmory.app.data.ReadingSession
+import com.buchmory.app.data.SavedWord
 import com.buchmory.app.data.ReadingStatus
 import com.buchmory.app.data.total
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +27,8 @@ class BookDetailViewModel(
     val sessions: StateFlow<List<ReadingSession>> = repository.observeSessions(bookId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val memos: StateFlow<List<Memo>> = repository.observeMemos(bookId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val words: StateFlow<List<SavedWord>> = repository.observeWords(bookId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun logReading(endPage: Int, durationSeconds: Long, date: LocalDate) {

@@ -5,6 +5,11 @@
     <!-- Lets the app hand a downloaded update to Android's installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- So Buchmory can tell whether Word Nerd is installed. -->
+    <queries>
+        <package android:name="io.github.yuri054.wordnerd" />
+    </queries>
+
     <application
         android:name=".BuchmoryApplication"
         android:allowBackup="true"

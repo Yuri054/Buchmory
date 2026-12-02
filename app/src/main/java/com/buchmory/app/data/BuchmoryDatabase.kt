@@ -25,8 +25,8 @@ class Converters {
 }
 
 @Database(
-    entities = [Book::class, ReadingSession::class, Memo::class],
-    version = 5,
+    entities = [Book::class, ReadingSession::class, Memo::class, SavedWord::class],
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -34,6 +34,7 @@ abstract class BuchmoryDatabase : RoomDatabase() {
     abstract fun bookDao(): BookDao
     abstract fun sessionDao(): SessionDao
     abstract fun memoDao(): MemoDao
+    abstract fun wordDao(): WordDao
 
     companion object {
         /** Version 2 adds ISBN and description, filled in by online search. */
@@ -66,6 +67,31 @@ abstract class BuchmoryDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 6 adds words saved while reading. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `words` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `bookId` INTEGER,
+                        `word` TEXT NOT NULL,
+                        `pronunciation` TEXT NOT NULL,
+                        `partOfSpeech` TEXT NOT NULL,
+                        `definition` TEXT NOT NULL,
+                        `origin` TEXT NOT NULL,
+                        `example` TEXT NOT NULL,
+                        `page` INTEGER,
+                        `sentAt` INTEGER,
+                        `createdAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`bookId`) REFERENCES `books`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_words_bookId` ON `words` (`bookId`)")
+            }
+        }
+
         @Volatile
         private var instance: BuchmoryDatabase? = null
 
@@ -76,7 +102,7 @@ abstract class BuchmoryDatabase : RoomDatabase() {
                     BuchmoryDatabase::class.java,
                     "buchmory.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { instance = it }
             }

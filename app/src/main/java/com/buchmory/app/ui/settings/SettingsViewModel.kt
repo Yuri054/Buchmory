@@ -26,12 +26,12 @@ class SettingsViewModel(
 
     fun export(uri: Uri) = perform("Backup failed") {
         val s = backup.export(uri)
-        "Backed up ${s.books} books, ${s.sessions} sessions and ${s.memos} notes"
+        "Backed up ${s.books} books, ${s.sessions} sessions, ${s.memos} notes and ${s.words} words"
     }
 
     fun restore(uri: Uri) = perform("Restore failed") {
         val s = backup.restore(uri)
-        "Restored ${s.books} books, ${s.sessions} sessions and ${s.memos} notes"
+        "Restored ${s.books} books, ${s.sessions} sessions, ${s.memos} notes and ${s.words} words"
     }
 
     fun importBookmory(uri: Uri) = perform("Import failed") {

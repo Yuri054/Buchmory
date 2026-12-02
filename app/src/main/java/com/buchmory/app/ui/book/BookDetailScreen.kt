@@ -74,6 +74,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -96,11 +99,14 @@ fun BookDetailScreen(
     onEdit: (Long) -> Unit,
     onLogReading: (bookId: Long) -> Unit,
     onEditSession: (bookId: Long, sessionId: Long) -> Unit,
+    onAddWord: (bookId: Long) -> Unit,
+    onOpenWord: (wordId: Long) -> Unit,
     viewModel: BookDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val book by viewModel.book.collectAsStateWithLifecycle()
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val memos by viewModel.memos.collectAsStateWithLifecycle()
+    val words by viewModel.words.collectAsStateWithLifecycle()
 
     var newestFirst by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -174,6 +180,28 @@ fun BookDetailScreen(
             }
             items(memos, key = { "memo-${it.id}" }) { memo ->
                 MemoCard(memo, onEdit = { editingMemoId = memo.id }, onDelete = { viewModel.deleteMemo(memo) })
+            }
+            item {
+                SectionTitle("Words (${words.size})") {
+                    IconButton(onClick = { onAddWord(b.id) }) {
+                        Icon(Icons.Filled.Add, contentDescription = "Add word")
+                    }
+                }
+            }
+            if (words.isEmpty()) {
+                item { Hint("Keep interesting words you meet in this book. Their meaning fills in by itself.") }
+            }
+            items(words, key = { "word-${it.id}" }) { word ->
+                ListItem(
+                    headlineContent = {
+                        Text(word.word, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
+                    },
+                    supportingContent = if (word.definition.isNotBlank()) {
+                        { Text(word.definition, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    } else null,
+                    trailingContent = word.page?.let { p -> { Text("p. $p", style = MaterialTheme.typography.labelMedium) } },
+                    modifier = Modifier.clickable { onOpenWord(word.id) },
+                )
             }
             item {
                 SectionTitle("Reading history") {
