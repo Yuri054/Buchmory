@@ -23,6 +23,18 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit and screenshot tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: |
+          cat > "$RUNNER_TEMP/full-traces.gradle" <<'GRADLE'
+          allprojects {
+              tasks.withType(Test).configureEach {
+                  testLogging {
+                      exceptionFormat = "full"
+                      showCauses = true
+                      showStackTraces = true
+                  }
+              }
+          }
+          GRADLE
+          ./gradlew testDebugUnitTest --stacktrace --init-script "$RUNNER_TEMP/full-traces.gradle"
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
