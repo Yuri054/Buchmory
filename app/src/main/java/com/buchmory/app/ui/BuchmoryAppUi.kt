@@ -19,11 +19,13 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -32,6 +34,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.buchmory.app.BuchmoryApplication
 import com.buchmory.app.data.BookSearchResult
 import com.buchmory.app.ui.add.AddBookSheet
 import com.buchmory.app.ui.book.BookDetailScreen
@@ -43,6 +46,7 @@ import com.buchmory.app.ui.log.LogSessionScreen
 import com.buchmory.app.ui.notes.NotesScreen
 import com.buchmory.app.ui.search.SearchScreen
 import com.buchmory.app.ui.settings.SettingsScreen
+import com.buchmory.app.ui.update.UpdateDialog
 
 object Routes {
     const val HOME = "home"
@@ -82,6 +86,10 @@ fun BuchmoryAppUi() {
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = TopLevel.entries.any { it.route == currentRoute }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
+    val updater = (LocalContext.current.applicationContext as BuchmoryApplication).updater
+    // Quietly look for a new release once per app start.
+    LaunchedEffect(Unit) { updater.check(silent = true) }
+    UpdateDialog(updater)
 
     Scaffold(
         // Each screen draws its own top bar and handles system insets itself.
@@ -136,7 +144,10 @@ fun BuchmoryAppUi() {
                 InsightsScreen(onBookClick = { navController.navigate(Routes.book(it)) })
             }
             composable(Routes.SETTINGS) {
-                SettingsScreen(onBack = { navController.popBackStack() })
+                SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onCheckForUpdates = { updater.check(silent = false) },
+                )
             }
             composable(
                 Routes.BOOK,

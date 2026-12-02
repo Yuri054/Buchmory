@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -68,6 +69,7 @@ private enum class SettingsDialog { GOAL, LANGUAGE, THEME, CONFIRM_RESTORE }
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onCheckForUpdates: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val settings = viewModel.settings
@@ -173,6 +175,12 @@ fun SettingsScreen(
                 leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
                 headlineContent = { Text("Buchmory ${BuildConfig.VERSION_NAME}") },
                 supportingContent = { Text("Book data from Google Books and Open Library. Your library stays on this device.") },
+            )
+            ListItem(
+                modifier = Modifier.clickable(onClick = onCheckForUpdates),
+                leadingContent = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+                headlineContent = { Text("Check for updates") },
+                supportingContent = { Text("Download and install the latest release") },
             )
         }
     }
