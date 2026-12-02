@@ -42,6 +42,7 @@ private val coverPalette = listOf(
 
 /**
  * Shows the book's cover photo, or a coloured placeholder with the title.
+ * [coverPath] is a local file or, for search results, an https URL.
  * With [width] null the cover fills the available width in a 2:3 shape.
  */
 @Composable
@@ -57,7 +58,7 @@ fun BookCover(
     Box(modifier = sized.clip(shape)) {
         if (coverPath != null) {
             AsyncImage(
-                model = File(coverPath),
+                model = if (coverPath.startsWith("http")) coverPath else File(coverPath),
                 contentDescription = "Cover of $title",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

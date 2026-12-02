@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -117,6 +118,12 @@ fun BookDetailScreen(
             item { Header(b, onStatus = viewModel::setStatus, onRate = viewModel::setRating) }
             item { ProgressCard(b, sessions, onLog = { showLogSheet = true }) }
             item { DatesRow(b) }
+            if (b.description.isNotBlank()) {
+                item {
+                    SectionTitle("About this book")
+                    ExpandableText(b.description)
+                }
+            }
             if (b.review.isNotBlank()) {
                 item {
                     SectionTitle("Review")
@@ -209,6 +216,13 @@ private fun Header(book: Book, onStatus: (ReadingStatus) -> Unit, onRate: (Int) 
             if (book.publisher.isNotBlank()) {
                 Text(
                     book.publisher,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (book.isbn.isNotBlank()) {
+                Text(
+                    "ISBN ${book.isbn}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -386,4 +400,22 @@ private fun SessionRow(session: ReadingSession, onDelete: () -> Unit) {
         },
     )
     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+}
+
+@Composable
+private fun ExpandableText(text: String) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = if (expanded) Int.MAX_VALUE else 5,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (text.length > 250 || text.count { it == '\n' } > 4) {
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "Show less" else "Show more")
+            }
+        }
+    }
 }

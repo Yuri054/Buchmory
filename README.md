@@ -7,6 +7,11 @@ Kotlin, Jetpack Compose and **Material 3** (Material You dynamic colour on Andro
 
 - **Library**: all your books with a reading status (Reading, Want to read,
   Finished, Paused, Dropped), filter chips, search by title or author, and a list or grid view.
+- **Online book search**: tap "Add book" and search by title, author or ISBN.
+  [Google Books](https://developers.google.com/books) and [Open Library](https://openlibrary.org/developers/api)
+  are searched at the same time and the results merged (no API key needed). Picking a result fills in the
+  title, author, publisher, page count, ISBN and description, and downloads the cover.
+  You can still add a book manually.
 - **Book details**
   - Progress (% and pages), tap to change the status, and a 1–5 star rating.
   - **Log reading** sheet with a built-in stopwatch, the page reached and the date.
@@ -21,7 +26,7 @@ Kotlin, Jetpack Compose and **Material 3** (Material You dynamic colour on Andro
 - **Statistics** for any year: books finished, pages read, reading time, days read,
   current and longest streak, monthly bar charts, finished books, and library breakdown.
 
-All data is stored on the device in a Room (SQLite) database.
+All data is stored on the device in a Room (SQLite) database. The app only goes online to search for books and download covers.
 
 ## Tech stack
 
@@ -41,17 +46,18 @@ Open the project in Android Studio (Ladybug or newer) and run the `app` configur
 
 ```bash
 ./gradlew assembleDebug        # APK in app/build/outputs/apk/debug/
-./gradlew testDebugUnitTest    # unit tests for the statistics logic
+./gradlew testDebugUnitTest    # unit tests for statistics and search parsing
 ```
 
 ## Project layout
 
 ```
 app/src/main/java/com/buchmory/app/
-├── data/            Entities, DAOs, Room database, repository, statistics
+├── data/            Entities, DAOs, Room database, repository, statistics, online search
 └── ui/
     ├── library/     Library screen
     ├── book/        Book details, log-reading sheet, memo dialog
+    ├── search/      Online book search
     ├── edit/        Add / edit book
     ├── calendar/    Reading calendar
     ├── stats/       Statistics

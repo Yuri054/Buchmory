@@ -1,5 +1,6 @@
 package com.buchmory.app.ui
 
+import android.net.Uri
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -26,10 +27,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.buchmory.app.data.BookSearchResult
 import com.buchmory.app.ui.book.BookDetailScreen
 import com.buchmory.app.ui.calendar.CalendarScreen
 import com.buchmory.app.ui.edit.EditBookScreen
 import com.buchmory.app.ui.library.LibraryScreen
+import com.buchmory.app.ui.search.SearchScreen
 import com.buchmory.app.ui.stats.StatsScreen
 
 object Routes {
@@ -37,10 +40,12 @@ object Routes {
     const val CALENDAR = "calendar"
     const val STATS = "stats"
     const val BOOK = "book/{bookId}"
-    const val EDIT = "edit?bookId={bookId}"
+    const val SEARCH = "search"
+    const val EDIT = "edit?bookId={bookId}&draft={draft}"
 
     fun book(id: Long) = "book/$id"
     fun edit(id: Long? = null) = if (id == null) "edit" else "edit?bookId=$id"
+    fun editDraft(result: BookSearchResult) = "edit?draft=${Uri.encode(result.toJson())}"
 }
 
 private enum class TopLevel(
@@ -96,7 +101,7 @@ fun BuchmoryAppUi() {
             composable(Routes.LIBRARY) {
                 LibraryScreen(
                     onBookClick = { navController.navigate(Routes.book(it)) },
-                    onAddBook = { navController.navigate(Routes.edit()) },
+                    onAddBook = { navController.navigate(Routes.SEARCH) },
                 )
             }
             composable(Routes.CALENDAR) {
@@ -114,6 +119,13 @@ fun BuchmoryAppUi() {
                     onEdit = { navController.navigate(Routes.edit(it)) },
                 )
             }
+            composable(Routes.SEARCH) {
+                SearchScreen(
+                    onBack = { navController.popBackStack() },
+                    onPick = { navController.navigate(Routes.editDraft(it)) },
+                    onAddManually = { navController.navigate(Routes.edit()) },
+                )
+            }
             composable(
                 Routes.EDIT,
                 arguments = listOf(
@@ -121,13 +133,23 @@ fun BuchmoryAppUi() {
                         type = NavType.LongType
                         defaultValue = -1L
                     },
+                    navArgument("draft") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
                 ),
             ) {
                 EditBookScreen(
                     onClose = { navController.popBackStack() },
                     onSaved = { id, isNew ->
-                        navController.popBackStack()
-                        if (isNew) navController.navigate(Routes.book(id))
+                        if (isNew) {
+                            // Leave search and the form behind; land on the new book.
+                            navController.popBackStack(Routes.LIBRARY, inclusive = false)
+                            navController.navigate(Routes.book(id))
+                        } else {
+                            navController.popBackStack()
+                        }
                     },
                 )
             }

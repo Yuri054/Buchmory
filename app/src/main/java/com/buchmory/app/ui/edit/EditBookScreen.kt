@@ -105,7 +105,10 @@ fun EditBookScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BookCover(form.title.ifBlank { "?" }, form.coverPath, width = 96.dp)
+                Box(contentAlignment = Alignment.Center) {
+                    BookCover(form.title.ifBlank { "?" }, form.coverPath, width = 96.dp)
+                    if (viewModel.coverDownloading) CircularProgressIndicator(Modifier.size(32.dp))
+                }
                 Spacer(Modifier.width(16.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = {
@@ -176,6 +179,15 @@ fun EditBookScreen(
                 )
             }
 
+            OutlinedTextField(
+                value = form.isbn,
+                onValueChange = { v -> viewModel.update { it.copy(isbn = v.filter { c -> c.isDigit() || c == 'X' || c == 'x' }.take(13)) } },
+                label = { Text("ISBN") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             Text("Status", style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ReadingStatus.entries.forEach { status ->
@@ -204,6 +216,13 @@ fun EditBookScreen(
             Text("Rating", style = MaterialTheme.typography.titleSmall)
             RatingBar(form.rating, starSize = 28.dp, onRate = { r -> viewModel.update { it.copy(rating = r) } })
 
+            OutlinedTextField(
+                value = form.description,
+                onValueChange = { v -> viewModel.update { it.copy(description = v) } },
+                label = { Text("Description") },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp),
+            )
             OutlinedTextField(
                 value = form.review,
                 onValueChange = { v -> viewModel.update { it.copy(review = v) } },

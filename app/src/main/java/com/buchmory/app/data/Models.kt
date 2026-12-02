@@ -1,5 +1,6 @@
 package com.buchmory.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -31,6 +32,8 @@ data class Book(
     val startDate: LocalDate? = null,
     val finishDate: LocalDate? = null,
     val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "''") val isbn: String = "",
+    @ColumnInfo(defaultValue = "''") val description: String = "",
 )
 
 /** Reading progress between 0 and 1. */

@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.buchmory.app.data.Book
 import com.buchmory.app.data.BookRepository
+import com.buchmory.app.data.BookSearchResult
 import com.buchmory.app.data.ReadingStatus
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -26,6 +27,8 @@ data class BookForm(
     val startDate: LocalDate? = null,
     val finishDate: LocalDate? = null,
     val coverPath: String? = null,
+    val isbn: String = "",
+    val description: String = "",
 ) {
     val total: Int get() = totalPages.toIntOrNull() ?: 0
     val current: Int get() = currentPage.toIntOrNull() ?: 0
@@ -46,6 +49,17 @@ data class BookForm(
             startDate = book.startDate,
             finishDate = book.finishDate,
             coverPath = book.coverPath,
+            isbn = book.isbn,
+            description = book.description,
+        )
+
+        fun from(result: BookSearchResult) = BookForm(
+            title = result.title,
+            author = result.authors.joinToString(", "),
+            publisher = result.publisher,
+            totalPages = result.pageCount.takeIf { it > 0 }?.toString() ?: "",
+            isbn = result.isbn,
+            description = result.description,
         )
     }
 }
@@ -65,8 +79,15 @@ class EditBookViewModel(
         private set
     var loading by mutableStateOf(!isNew)
         private set
+    var coverDownloading by mutableStateOf(false)
+        private set
 
     init {
+        val draft = savedStateHandle.get<String>("draft")?.let(BookSearchResult::fromJson)
+        if (isNew && draft != null) {
+            form = BookForm.from(draft)
+            draft.coverUrl?.let(::downloadCover)
+        }
         if (!isNew) {
             viewModelScope.launch {
                 repository.getBook(bookId)?.let {
@@ -101,6 +122,18 @@ class EditBookViewModel(
         }
     }
 
+    private fun downloadCover(url: String) {
+        viewModelScope.launch {
+            coverDownloading = true
+            repository.importCoverFromUrl(url)?.let { path ->
+                importedCovers += path
+                // Don't override a photo the user picked in the meantime.
+                if (form.coverPath == null) form = form.copy(coverPath = path)
+            }
+            coverDownloading = false
+        }
+    }
+
     fun removeCover() = update { it.copy(coverPath = null) }
 
     fun save(onSaved: (id: Long, isNew: Boolean) -> Unit) {
@@ -120,6 +153,8 @@ class EditBookViewModel(
                 startDate = f.startDate,
                 finishDate = f.finishDate,
                 coverPath = f.coverPath,
+                isbn = f.isbn.trim(),
+                description = f.description.trim(),
             )
             val id = repository.saveBook(book)
             // Remove cover files that are no longer used.

@@ -17,6 +17,20 @@ class BookRepository(
     private val books = db.bookDao()
     private val sessions = db.sessionDao()
     private val memos = db.memoDao()
+    private val search = BookSearchService()
+
+    /** Online search across Google Books and Open Library. */
+    suspend fun searchBooks(query: String): List<BookSearchResult> = search.search(query)
+
+    /** Downloads a cover from a search result into app storage. */
+    suspend fun importCoverFromUrl(url: String): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val dir = File(context.filesDir, "covers").apply { mkdirs() }
+            val file = File(dir, "${UUID.randomUUID()}.jpg")
+            search.download(url, file)
+            file.absolutePath
+        }.getOrNull()
+    }
 
     fun observeBooks(): Flow<List<Book>> = books.observeAll()
     fun observeBook(id: Long): Flow<Book?> = books.observe(id)

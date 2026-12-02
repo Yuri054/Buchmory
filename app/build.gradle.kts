@@ -58,4 +58,6 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)
+    // Android's built-in org.json is a stub in local unit tests.
+    testImplementation(libs.org.json)
 }

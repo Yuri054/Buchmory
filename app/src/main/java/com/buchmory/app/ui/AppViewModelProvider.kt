@@ -11,6 +11,7 @@ import com.buchmory.app.ui.book.BookDetailViewModel
 import com.buchmory.app.ui.calendar.CalendarViewModel
 import com.buchmory.app.ui.edit.EditBookViewModel
 import com.buchmory.app.ui.library.LibraryViewModel
+import com.buchmory.app.ui.search.SearchViewModel
 import com.buchmory.app.ui.stats.StatsViewModel
 
 object AppViewModelProvider {
@@ -20,6 +21,7 @@ object AppViewModelProvider {
         initializer { EditBookViewModel(createSavedStateHandle(), repository()) }
         initializer { CalendarViewModel(repository()) }
         initializer { StatsViewModel(repository()) }
+        initializer { SearchViewModel(repository()) }
     }
 }
 

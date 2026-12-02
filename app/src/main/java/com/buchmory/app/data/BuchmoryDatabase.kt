@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import java.time.LocalDate
 
 class Converters {
@@ -18,7 +20,7 @@ class Converters {
 
 @Database(
     entities = [Book::class, ReadingSession::class, Memo::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -28,6 +30,14 @@ abstract class BuchmoryDatabase : RoomDatabase() {
     abstract fun memoDao(): MemoDao
 
     companion object {
+        /** Version 2 adds ISBN and description, filled in by online search. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE books ADD COLUMN isbn TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE books ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var instance: BuchmoryDatabase? = null
 
@@ -37,7 +47,10 @@ abstract class BuchmoryDatabase : RoomDatabase() {
                     context.applicationContext,
                     BuchmoryDatabase::class.java,
                     "buchmory.db",
-                ).build().also { instance = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { instance = it }
             }
     }
 }
