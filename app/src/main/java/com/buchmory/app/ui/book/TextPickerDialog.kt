@@ -66,7 +66,7 @@ import com.buchmory.app.data.TextScanner
 import java.io.File
 
 private sealed interface ScanState {
-    data object Reading : ScanState
+    data class Reading(val message: String = "Reading the page…") : ScanState
     data class Done(val page: PageText) : ScanState
     data class Failed(val message: String) : ScanState
 }
@@ -76,21 +76,24 @@ private sealed interface ScanState {
 @Composable
 fun TextPickerDialog(photoPath: String, onDismiss: () -> Unit, onUse: (String) -> Unit) {
     val context = LocalContext.current
-    var state by remember { mutableStateOf<ScanState>(ScanState.Reading) }
+    var state by remember { mutableStateOf<ScanState>(ScanState.Reading()) }
     var attempt by remember { mutableIntStateOf(0) }
     var selected by rememberSaveable { mutableStateOf(setOf<Int>()) }
     var listMode by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(photoPath, attempt) {
-        state = ScanState.Reading
+        state = ScanState.Reading()
         state = try {
-            val page = TextScanner.read(context, photoPath)
+            val page = TextScanner.read(context, photoPath) { state = ScanState.Reading(it) }
             if (page.lines.isEmpty()) ScanState.Failed("No text found. Try a sharper, closer photo of the page.")
             else ScanState.Done(page)
         } catch (e: TextScanner.ModelDownloading) {
-            ScanState.Failed("Text recognition is still being set up by Google Play services. Try again in a minute.")
+            ScanState.Failed(e.message ?: "The text reader is still downloading. Try again in a minute.")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            ScanState.Failed("Couldn't read the text in this photo.")
+            val code = (e as? com.google.mlkit.common.MlKitException)?.let { " (code ${it.errorCode})" } ?: ""
+            ScanState.Failed("Couldn't read the text in this photo.\n\n${e.javaClass.simpleName}$code: ${e.message}")
         }
     }
 
@@ -116,11 +119,11 @@ fun TextPickerDialog(photoPath: String, onDismiss: () -> Unit, onUse: (String) -
         ) { padding ->
             Column(Modifier.padding(padding).fillMaxSize()) {
                 when (val s = state) {
-                    ScanState.Reading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    is ScanState.Reading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             CircularProgressIndicator()
                             Spacer(Modifier.height(16.dp))
-                            Text("Reading the page…")
+                            Text(s.message)
                         }
                     }
                     is ScanState.Failed -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
