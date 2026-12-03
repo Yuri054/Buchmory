@@ -20,7 +20,9 @@ The bottom bar has four tabs: **Home**, **Library**, **Notes** and **Insights**.
 - **Library**: every book with a status (Reading, Want to read, Finished, Paused, Dropped). Filter, search,
   sort (status, recently added, title, author, rating, date finished), and list or grid view.
 - **Notes**: all memos and quotes from every book, with search and filters. A memo or quote
-  can include a photo of the page (camera or gallery); tap it to zoom in.
+  can include a photo of the page (camera or gallery); tap it to zoom in. **Pick text from photo** reads the page on the
+  device (ML Kit through Google Play services, nothing is uploaded) so you can tap
+  the lines to drop into the quote.
 - **Words**: keep interesting words you meet while reading (Notes → Words, a book's page,
   or the word button on a Home card). Type the word and its pronunciation, part of speech,
   meaning, example and origin fill in from Free Dictionary and Wiktionary; pick another

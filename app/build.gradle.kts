@@ -83,6 +83,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.coil.compose)
     implementation(libs.play.services.code.scanner)
+    // Text recognition through Google Play services: the model lives there, not in the APK.
+    implementation(libs.play.services.text.recognition)
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)

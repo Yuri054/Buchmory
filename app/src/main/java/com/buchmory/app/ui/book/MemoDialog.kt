@@ -18,10 +18,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.TextSnippet
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -68,6 +70,7 @@ fun MemoDialog(
     var error by remember { mutableStateOf<String?>(null) }
     // Where the camera app is writing the current capture.
     var captureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
 
     /** Photos added in this dialog that aren't saved yet, to clean up on cancel. */
     fun discardUnsaved(keep: String?) {
@@ -123,6 +126,17 @@ fun MemoDialog(
                             },
                             modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(32.dp),
                         ) { Icon(Icons.Filled.Close, contentDescription = "Remove photo", Modifier.size(18.dp)) }
+                    }
+                }
+                if (p != null) {
+                    FilledTonalButton(
+                        onClick = { picking = true },
+                        enabled = !importing,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Outlined.TextSnippet, contentDescription = null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Pick text from photo")
                     }
                 }
                 if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -182,4 +196,21 @@ fun MemoDialog(
         },
         dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
     )
+
+    val p = photo
+    if (picking && p != null) {
+        TextPickerDialog(
+            photoPath = p,
+            onDismiss = { picking = false },
+            onUse = { picked ->
+                if (text.isBlank()) {
+                    text = picked
+                    isQuote = true
+                } else {
+                    text = text.trimEnd() + "\n\n" + picked
+                }
+                picking = false
+            },
+        )
+    }
 }
