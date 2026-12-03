@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Book silhouette with the bookmark ribbon: filled above the book, cut out of it -->
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M54,42 C47,37 39,36 32,37 L32,70 C39,69 47,70 54,75 C61,70 69,69 76,70 L76,37 C69,36 61,37 54,42 Z M50,27 L58,27 L58,55 L54,51 L50,55 Z" />
+</vector>
