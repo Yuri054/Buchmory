@@ -1,11 +1,11 @@
 ## What's new
 
-- Collect interesting words while you read: Notes → Words, a book's page, or the new word button on a Home card
-- Type a word and its pronunciation, part of speech, meaning, example and origin fill in by themselves (Free Dictionary and Wiktionary); pick another meaning or edit anything
-- Pronunciations are respelled the easy way, e.g. sib-uh-RIT-ik
-- Save and add to Word Nerd: sends the word to the Word Nerd dictionary app (Word Nerd 1.8 or later)
-- Saved words are included in backups
-- New serif Buchmory title on the Home screen
+- Add a photo of the page to any memo or quote, with the camera or from your gallery; tap it to zoom in
+- Pick text from photo: the page is read on your phone (nothing is uploaded), then tap the lines you want to drop into the quote
+- Lines are joined into running text, and words split with a hyphen are put back together
+- Page photos are included in backups
+
+The first time you use Pick text, Google Play services may need a minute to download the text reader.
 
 ## Install
 
