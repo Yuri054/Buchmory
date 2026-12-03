@@ -47,6 +47,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.buchmory.app.data.Memo
 import com.buchmory.app.data.MemoPhotos
+import com.buchmory.app.data.TextScanner
 import com.buchmory.app.ui.components.PagePhoto
 import kotlinx.coroutines.launch
 
@@ -128,7 +129,7 @@ fun MemoDialog(
                         ) { Icon(Icons.Filled.Close, contentDescription = "Remove photo", Modifier.size(18.dp)) }
                     }
                 }
-                if (p != null) {
+                if (p != null && TextScanner.ENABLED) {
                     FilledTonalButton(
                         onClick = { picking = true },
                         enabled = !importing,
@@ -198,7 +199,7 @@ fun MemoDialog(
     )
 
     val p = photo
-    if (picking && p != null) {
+    if (picking && p != null && TextScanner.ENABLED) {
         TextPickerDialog(
             photoPath = p,
             onDismiss = { picking = false },

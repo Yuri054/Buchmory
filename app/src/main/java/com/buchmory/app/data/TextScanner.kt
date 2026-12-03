@@ -24,6 +24,9 @@ import kotlin.coroutines.resumeWithException
 
 /** Reads the text in a page photo on the device with ML Kit (through Google Play services). */
 object TextScanner {
+    /** Pick text is switched off for now: it didn't work reliably on phones. */
+    const val ENABLED = false
+
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
     /** Thrown when Play services hasn't finished fetching the recognition model. */
@@ -31,6 +34,7 @@ object TextScanner {
 
     /** Asks Play services to fetch the model now, in the background, if the phone doesn't have it. */
     fun prepare(context: Context) {
+        if (!ENABLED) return
         runCatching {
             val request = ModuleInstallRequest.newBuilder().addApi(recognizer).build()
             ModuleInstall.getClient(context).installModules(request)

@@ -1,8 +1,6 @@
 ## What's new
 
-- Fixed Pick text from photo: it now waits for Google Play services to finish downloading the text reader (with progress) instead of failing
-- The text reader now starts downloading as soon as you open the app
-- If reading a page still fails, the error now says what went wrong
+- Pick text from photo is switched off for now. Page photos on memos and quotes still work as before.
 
 ## Install
 
