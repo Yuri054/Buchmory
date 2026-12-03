@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import com.buchmory.app.data.ProgressUnit
 import com.buchmory.app.data.position
 import com.buchmory.app.data.total
+import androidx.compose.material.icons.outlined.Event
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -345,6 +346,21 @@ private fun ProgressCard(book: Book, sessions: List<ReadingSession>, onLog: () -
             }
             if (book.total > 0) {
                 LinearProgressIndicator(progress = { book.progress() }, modifier = Modifier.fillMaxWidth())
+            }
+            val estimate = remember(sessions, book) {
+                com.buchmory.app.data.ReadingStats.finishEstimate(sessions, book.currentPage, book.total, book.startDate)
+            }
+            if (estimate != null && book.status == ReadingStatus.READING) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Event, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    val pace = estimate.perDay.let { if (it >= 10) "%.0f".format(it) else "%.1f".format(it) }
+                    val unit = if (book.progressUnit == ProgressUnit.PERCENT) "%" else " pages"
+                    Text(
+                        "Finish in ${estimate.inWords()} · ${estimate.dateText(java.time.LocalDate.now())} · $pace$unit/day",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
             val totalSeconds = sessions.sumOf { it.durationSeconds }
             val timedAmount = sessions.filter { it.durationSeconds > 0 }.sumOf { it.pagesRead }

@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.buchmory.app.data.AppSettings
 import com.buchmory.app.data.Book
+import com.buchmory.app.data.FinishEstimate
+import com.buchmory.app.data.total
 import com.buchmory.app.data.BookRepository
 import com.buchmory.app.data.Memo
 import com.buchmory.app.data.ReadingStats
@@ -23,6 +25,8 @@ data class ReadingCard(
     val day: Int?,
     /** Days until the target date; negative when overdue. */
     val daysLeft: Long?,
+    /** When it should be finished at the pace so far. */
+    val estimate: FinishEstimate? = null,
 )
 
 data class HomeUiState(
@@ -51,6 +55,7 @@ class HomeViewModel(
         val today = LocalDate.now()
         val sessions = entries.map { it.session }
         val lastRead = sessions.groupBy { it.bookId }.mapValues { (_, s) -> s.maxOf { it.createdAt } }
+        val byBook = sessions.groupBy { it.bookId }
         val memoCounts = counts.associate { it.bookId to it.count }
         val weekStart = today.minusDays(6)
         val thisWeek = sessions.filter { !it.date.isBefore(weekStart) && !it.date.isAfter(today) }
@@ -65,6 +70,9 @@ class HomeViewModel(
                         memoCount = memoCounts[book.id] ?: 0,
                         day = book.startDate?.let { ChronoUnit.DAYS.between(it, today).toInt() + 1 },
                         daysLeft = book.targetDate?.let { ChronoUnit.DAYS.between(today, it) },
+                        estimate = ReadingStats.finishEstimate(
+                            byBook[book.id].orEmpty(), book.currentPage, book.total, book.startDate, today,
+                        ),
                     )
                 },
             upNext = books.filter { it.status == ReadingStatus.WANT_TO_READ },

@@ -24,6 +24,9 @@ class BookRepository(
     private val dictionary = WordLookupService()
     private val search = BookSearchService()
 
+    /** Short messages to show after logging, e.g. the estimated finish date. */
+    val logMessages = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
+
     /** Online search across Google Books and Open Library. */
     suspend fun searchBooks(query: String, language: SearchLanguage = SearchLanguage.ANY): List<BookSearchResult> =
         search.search(query, language)
@@ -69,8 +72,24 @@ class BookRepository(
         date: LocalDate,
         /** When the session started; defaults to the current time of day on [date]. */
         startedAt: Long = LocalDateTime.of(date, LocalTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
-    ) = db.withTransaction {
-        val book = books.get(bookId) ?: return@withTransaction
+    ) {
+        val updated = db.withTransaction {
+            insertReading(bookId, endPage, durationSeconds, date, startedAt)
+        } ?: return
+        val estimate = ReadingStats.finishEstimate(
+            sessions.getForBook(bookId), updated.currentPage, updated.total, updated.startDate,
+        ) ?: return
+        logMessages.tryEmit("At this pace you'll finish ${updated.title} in ${estimate.inWords()} (${estimate.dateText(LocalDate.now())})")
+    }
+
+    private suspend fun insertReading(
+        bookId: Long,
+        endPage: Int,
+        durationSeconds: Long,
+        date: LocalDate,
+        startedAt: Long,
+    ): Book? {
+        val book = books.get(bookId) ?: return null
         val total = book.total
         val clampedEnd = if (total > 0) endPage.coerceIn(0, total) else endPage.coerceAtLeast(0)
         sessions.insert(
@@ -89,14 +108,14 @@ class BookRepository(
             book.status == ReadingStatus.FINISHED -> ReadingStatus.FINISHED
             else -> ReadingStatus.READING
         }
-        books.update(
-            book.copy(
-                currentPage = maxOf(book.currentPage, clampedEnd),
-                status = newStatus,
-                startDate = book.startDate ?: date,
-                finishDate = if (finished) book.finishDate ?: date else book.finishDate,
-            )
+        val updated = book.copy(
+            currentPage = maxOf(book.currentPage, clampedEnd),
+            status = newStatus,
+            startDate = book.startDate ?: date,
+            finishDate = if (finished) book.finishDate ?: date else book.finishDate,
         )
+        books.update(updated)
+        return updated
     }
 
     /** Saves an edited session and keeps the book's current page in line with its history. */

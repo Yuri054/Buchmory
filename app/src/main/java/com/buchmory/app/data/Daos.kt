@@ -42,6 +42,9 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE bookId = :bookId ORDER BY date DESC, createdAt DESC")
     fun observeForBook(bookId: Long): Flow<List<ReadingSession>>
 
+    @Query("SELECT * FROM sessions WHERE bookId = :bookId")
+    suspend fun getForBook(bookId: Long): List<ReadingSession>
+
     @Query(
         """
         SELECT s.*, b.title AS bookTitle, b.coverPath AS coverPath

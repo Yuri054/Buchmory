@@ -19,6 +19,8 @@ The bottom bar has four tabs: **Home**, **Library**, **Notes** and **Insights**.
   - **Enter manually**.
 - **Library**: every book with a status (Reading, Want to read, Finished, Paused, Dropped). Filter, search,
   sort (status, recently added, title, author, rating, date finished), and list or grid view.
+- **Finish estimate**: after each log, and on Home and the book page, how many days are left at
+  your pace so far (pages per day since you started).
 - **Notes**: all memos and quotes from every book, with search and filters. A memo or quote
   can include a photo of the page (camera or gallery); tap it to zoom in.
 - **Words**: keep interesting words you meet while reading (Notes → Words, a book's page,

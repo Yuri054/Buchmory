@@ -302,6 +302,14 @@ private fun ReadingBookCard(
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 )
             }
+            card.estimate?.let { e ->
+                Text(
+                    "Finish in ${e.inWords()} · ${e.dateText(java.time.LocalDate.now())}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
             card.daysLeft?.let { left ->
                 AssistChip(
                     onClick = onOpen,
