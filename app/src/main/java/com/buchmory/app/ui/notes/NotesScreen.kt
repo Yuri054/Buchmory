@@ -56,6 +56,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.buchmory.app.data.MemoEntry
 import com.buchmory.app.ui.AppViewModelProvider
 import com.buchmory.app.ui.components.BookCover
+import com.buchmory.app.ui.components.PagePhoto
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -175,12 +176,14 @@ private fun NoteCard(entry: MemoEntry, onClick: () -> Unit) {
                     tint = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(Modifier.width(12.dp))
-                Text(
-                    memo.text,
-                    style = if (memo.isQuote) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-                    fontStyle = if (memo.isQuote) FontStyle.Italic else FontStyle.Normal,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(Modifier.weight(1f)) {
+                    memo.photoPath?.let { PagePhoto(it, Modifier.padding(bottom = 8.dp)) }
+                    if (memo.text.isNotBlank()) Text(
+                        memo.text,
+                        style = if (memo.isQuote) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
+                        fontStyle = if (memo.isQuote) FontStyle.Italic else FontStyle.Normal,
+                    )
+                }
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

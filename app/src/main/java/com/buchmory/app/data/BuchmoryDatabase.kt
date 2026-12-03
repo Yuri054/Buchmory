@@ -26,7 +26,7 @@ class Converters {
 
 @Database(
     entities = [Book::class, ReadingSession::class, Memo::class, SavedWord::class],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -92,6 +92,13 @@ abstract class BuchmoryDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 7 lets a memo have a photo of the page. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE memos ADD COLUMN photoPath TEXT")
+            }
+        }
+
         @Volatile
         private var instance: BuchmoryDatabase? = null
 
@@ -102,7 +109,7 @@ abstract class BuchmoryDatabase : RoomDatabase() {
                     BuchmoryDatabase::class.java,
                     "buchmory.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                     .also { instance = it }
             }

@@ -46,6 +46,11 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
                 file.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
             }
+            memos.mapNotNull { it.photoPath?.let(::File) }.filter { it.exists() }.forEach { file ->
+                zip.putNextEntry(ZipEntry("photos/${file.name}"))
+                file.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
         }
         Summary(books.size, sessions.size, memos.size, words.size)
     }
@@ -53,6 +58,7 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
     /** Replaces all current data with the backup's contents. */
     suspend fun restore(uri: Uri): Summary = withContext(Dispatchers.IO) {
         val staging = File(context.cacheDir, "restore").apply { deleteRecursively(); mkdirs() }
+        val photoStaging = File(context.cacheDir, "restore-photos").apply { deleteRecursively(); mkdirs() }
         var data: String? = null
         val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Can't open the file")
         ZipInputStream(input.buffered()).use { zip ->
@@ -63,6 +69,10 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
                     entry.name.startsWith("covers/") && !entry.isDirectory -> {
                         val name = File(entry.name).name // drop any path parts
                         File(staging, name).outputStream().use { zip.copyTo(it) }
+                    }
+                    entry.name.startsWith("photos/") && !entry.isDirectory -> {
+                        val name = File(entry.name).name
+                        File(photoStaging, name).outputStream().use { zip.copyTo(it) }
                     }
                 }
             }
@@ -81,6 +91,11 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
         coversDir.mkdirs()
         staging.listFiles()?.forEach { it.renameTo(File(coversDir, it.name)) }
         staging.deleteRecursively()
+        val photosDir = MemoPhotos.dir(context)
+        photosDir.deleteRecursively()
+        photosDir.mkdirs()
+        photoStaging.listFiles()?.forEach { it.renameTo(File(photosDir, it.name)) }
+        photoStaging.deleteRecursively()
 
         db.withTransaction {
             db.wordDao().deleteAll()
@@ -145,6 +160,7 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
     private fun Memo.toJson() = JSONObject()
         .put("id", id).put("bookId", bookId).put("text", text)
         .put("page", page ?: JSONObject.NULL).put("isQuote", isQuote).put("createdAt", createdAt)
+        .put("photo", photoPath?.let { File(it).name } ?: JSONObject.NULL)
 
     private fun memoFromJson(o: JSONObject) = Memo(
         id = o.getLong("id"),
@@ -153,6 +169,9 @@ class BackupManager(private val context: Context, private val db: BuchmoryDataba
         page = if (o.isNull("page")) null else o.optInt("page"),
         isQuote = o.optBoolean("isQuote"),
         createdAt = o.optLong("createdAt"),
+        photoPath = if (o.has("photo")) {
+            o.optNullableString("photo")?.let { File(MemoPhotos.dir(context), File(it).name).absolutePath }
+        } else null,
     )
 
     private fun SavedWord.toJson() = JSONObject()

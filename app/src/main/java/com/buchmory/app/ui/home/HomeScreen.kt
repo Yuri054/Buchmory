@@ -167,8 +167,8 @@ fun HomeScreen(
             initial = null,
             defaultPage = notingBook.currentPage,
             onDismiss = { notingBookId = null },
-            onSave = { text, page, isQuote ->
-                viewModel.addMemo(notingBook.id, text, page, isQuote)
+            onSave = { text, page, isQuote, photo ->
+                viewModel.addMemo(notingBook.id, text, page, isQuote, photo)
                 notingBookId = null
             },
         )

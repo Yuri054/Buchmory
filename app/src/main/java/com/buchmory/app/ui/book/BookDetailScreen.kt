@@ -88,6 +88,7 @@ import com.buchmory.app.data.ReadingSession
 import com.buchmory.app.data.ReadingStatus
 import com.buchmory.app.data.progress
 import com.buchmory.app.ui.AppViewModelProvider
+import com.buchmory.app.ui.components.PagePhoto
 import com.buchmory.app.ui.components.BookCover
 import com.buchmory.app.ui.components.RatingBar
 import com.buchmory.app.ui.components.formatDuration
@@ -244,10 +245,10 @@ fun BookDetailScreen(
                 initial = existing,
                 defaultPage = b.currentPage,
                 onDismiss = { editingMemoId = null },
-                onSave = { text, page, isQuote ->
+                onSave = { text, page, isQuote, photo ->
                     viewModel.saveMemo(
                         (existing ?: Memo(bookId = b.id, text = text))
-                            .copy(text = text, page = page, isQuote = isQuote),
+                            .copy(text = text, page = page, isQuote = isQuote, photoPath = photo),
                     )
                     editingMemoId = null
                 },
@@ -475,7 +476,8 @@ private fun MemoCard(memo: Memo, onEdit: () -> Unit, onDelete: () -> Unit) {
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
+                memo.photoPath?.let { PagePhoto(it, Modifier.padding(bottom = 8.dp)) }
+                if (memo.text.isNotBlank()) Text(
                     memo.text,
                     style = MaterialTheme.typography.bodyMedium,
                     fontStyle = if (memo.isQuote) FontStyle.Italic else FontStyle.Normal,

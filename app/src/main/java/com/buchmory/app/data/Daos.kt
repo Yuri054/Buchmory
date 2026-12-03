@@ -102,6 +102,12 @@ interface MemoDao {
     @Query("SELECT * FROM memos")
     suspend fun getAll(): List<Memo>
 
+    @Query("SELECT * FROM memos WHERE id = :id")
+    suspend fun get(id: Long): Memo?
+
+    @Query("SELECT * FROM memos WHERE bookId = :bookId")
+    suspend fun getForBook(bookId: Long): List<Memo>
+
     @Insert
     suspend fun insertAll(memos: List<Memo>)
 

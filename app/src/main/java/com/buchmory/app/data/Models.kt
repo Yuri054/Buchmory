@@ -125,6 +125,8 @@ data class Memo(
     /** True when the memo is a quote from the book rather than the reader's own thought. */
     val isQuote: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
+    /** A photo of the page, stored in the app's files, or null. */
+    val photoPath: String? = null,
 )
 
 /**

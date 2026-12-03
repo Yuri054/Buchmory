@@ -84,9 +84,9 @@ class HomeViewModel(
         viewModelScope.launch { repository.logReading(bookId, endPage, seconds, date) }
     }
 
-    fun addMemo(bookId: Long, text: String, page: Int?, isQuote: Boolean) {
+    fun addMemo(bookId: Long, text: String, page: Int?, isQuote: Boolean, photoPath: String?) {
         viewModelScope.launch {
-            repository.saveMemo(Memo(bookId = bookId, text = text, page = page, isQuote = isQuote))
+            repository.saveMemo(Memo(bookId = bookId, text = text, page = page, isQuote = isQuote, photoPath = photoPath))
         }
     }
 }

@@ -52,7 +52,9 @@ class BookRepository(
         if (book.id == 0L) books.insert(book) else book.id.also { books.update(book) }
 
     suspend fun deleteBook(book: Book) {
+        val photos = memos.getForBook(book.id).mapNotNull { it.photoPath }
         books.delete(book)
+        photos.forEach { MemoPhotos.delete(it) }
         book.coverPath?.let { deleteCover(it) }
     }
 
@@ -117,10 +119,20 @@ class BookRepository(
     }
 
     suspend fun saveMemo(memo: Memo) {
-        if (memo.id == 0L) memos.insert(memo) else memos.update(memo)
+        if (memo.id == 0L) {
+            memos.insert(memo)
+        } else {
+            val old = memos.get(memo.id)?.photoPath
+            memos.update(memo)
+            // The photo was replaced or removed.
+            if (old != null && old != memo.photoPath) MemoPhotos.delete(old)
+        }
     }
 
-    suspend fun deleteMemo(memo: Memo) = memos.delete(memo)
+    suspend fun deleteMemo(memo: Memo) {
+        memos.delete(memo)
+        memo.photoPath?.let { MemoPhotos.delete(it) }
+    }
 
     // ── Words ──
     fun observeAllWords(): Flow<List<WordEntry>> = words.observeAllEntries()
