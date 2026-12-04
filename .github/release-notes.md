@@ -1,8 +1,7 @@
 ## What's new
 
-- Finish estimate, like Bookmory: after you log reading, Buchmory tells you when you'll finish at your pace so far (e.g. "about 6 days, Wed, Dec 9")
-- The estimate also shows on Home reading cards and on the book page, with your pages per day
-- Pick text from photo is switched off for now. Page photos on memos and quotes still work as before.
+- Logging reading: a Save button now sits right under the page wheel, where "I've read it all" used to be, so you can pick your page and save in one go
+- "Read it all" moved to the top of the card, next to "Choose where you stopped", so it's hard to tap by accident
 
 ## Install
 
