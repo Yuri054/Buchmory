@@ -31,6 +31,7 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -138,12 +139,23 @@ fun LogSessionScreen(
                             )
                         }
                     }
-                    Text(
-                        if (viewModel.pagesRead > 0) "+${book.amount(viewModel.pagesRead)} this session"
-                        else "Choose where you stopped",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (viewModel.pagesRead > 0) "+${book.amount(viewModel.pagesRead)} this session"
+                            else "Choose where you stopped",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        // Up here, away from the save button below the wheel, so it isn't hit by accident.
+                        if (book.total > 0) {
+                            TextButton(onClick = { viewModel.readItAll(); wheelKey++ }) {
+                                Icon(Icons.Outlined.DoneAll, contentDescription = null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Read it all")
+                            }
+                        }
+                    }
                     Spacer(Modifier.size(12.dp))
 
                     if (viewModel.isEdit) {
@@ -188,15 +200,15 @@ fun LogSessionScreen(
                         }
                     }
 
-                    if (book.total > 0) {
-                        TextButton(
-                            onClick = { viewModel.readItAll(); wheelKey++ },
-                            modifier = Modifier.align(Alignment.End),
-                        ) {
-                            Icon(Icons.Outlined.DoneAll, contentDescription = null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("I've read it all")
-                        }
+                    // Save right under the wheel, where the thumb already is after choosing a page.
+                    FilledTonalButton(
+                        onClick = { viewModel.save(onClose) },
+                        enabled = viewModel.canSave,
+                        modifier = Modifier.align(Alignment.End).padding(top = 8.dp),
+                    ) {
+                        Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Save")
                     }
                 }
             }
