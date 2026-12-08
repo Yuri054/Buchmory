@@ -18,6 +18,7 @@ class ProgressProvider : ContentProvider() {
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor {
         val cursor = MatrixCursor(COLUMNS)
         val context = context ?: return cursor
+        if (!GildroidCallers.isGildroid(context)) throw SecurityException("Only Gildroid apps can read this.")
         val today = LocalDate.now()
         val sessions = runCatching {
             runBlocking { BuchmoryDatabase.get(context).sessionDao().getAll() }
