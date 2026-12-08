@@ -1,7 +1,6 @@
 ## What's new
 
-- When Gildroid Manager is installed, Buchmory leaves updates to it: no more second update prompt when the app starts, and Settings opens Gildroid Manager instead of checking itself
-- Without Gildroid Manager, Buchmory still updates itself as before
+- A home-screen widget: hold the home screen, tap Widgets and find Buchmory. It shows the book you're reading, how far in you are, and your reading streak. Tap it to open Buchmory.
 
 ## Install
 

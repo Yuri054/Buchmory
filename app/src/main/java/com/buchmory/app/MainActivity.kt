@@ -1,5 +1,7 @@
 package com.buchmory.app
 
+import com.buchmory.app.widget.BuchmoryWidget
+import com.buchmory.app.widget.GildroidWidget
 import android.os.Build
 import android.os.Bundle
 import android.view.Display
@@ -31,6 +33,12 @@ class MainActivity : ComponentActivity() {
                 BuchmoryAppUi()
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Whatever was logged shows on the home-screen widget straight away.
+        GildroidWidget.refresh(this, BuchmoryWidget::class.java)
     }
 
     /**

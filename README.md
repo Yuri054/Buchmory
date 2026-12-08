@@ -38,6 +38,7 @@ The bottom bar has four tabs: **Home**, **Library**, **Notes** and **Insights**.
   session can be edited or deleted.
 - **Tags** (genres) on every book. They're shown on the book page, editable, searchable, and filterable in
   the Library. Online search suggests them from Google Books categories and Open Library subjects.
+- **Widget**: the book you're reading, how far in you are, and your reading streak. Tap it to open Buchmory.
 - **Settings** (gear icon on Home): yearly goal, search language, theme, dynamic colour,
   **backup and restore** to a `.zip` file you can keep on Google Drive or elsewhere, and
   **Import from Bookmory**.
