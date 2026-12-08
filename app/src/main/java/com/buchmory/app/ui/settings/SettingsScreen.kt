@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.buchmory.app.BuildConfig
+import com.buchmory.app.data.GildroidManager
 import com.buchmory.app.data.SearchLanguage
 import com.buchmory.app.data.ThemeMode
 import com.buchmory.app.ui.AppViewModelProvider
