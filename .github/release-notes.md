@@ -1,7 +1,7 @@
 ## What's new
 
-- Logging reading: a Save button now sits right under the page wheel, where "I've read it all" used to be, so you can pick your page and save in one go
-- "Read it all" moved to the top of the card, next to "Choose where you stopped", so it's hard to tap by accident
+- Your reading streak now shows on Gildroid Home's new Today page (swipe left from the home screen): days read in a row, your best streak, and today's pages and minutes
+- Only those numbers are shared, never your books or notes, and only with Gildroid apps
 
 ## Install
 
