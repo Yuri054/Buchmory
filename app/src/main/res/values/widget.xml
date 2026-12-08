@@ -8,5 +8,5 @@
     <color name="widget_chip">#265B4B8A</color>
     <color name="widget_on_chip">#FF5B4B8A</color>
     <dimen name="widget_radius">24dp</dimen>
-    <string name="widget_description">The book you're reading and your reading streak</string>
+    <string name="widget_description">The book you\'re reading and your reading streak</string>
 </resources>
