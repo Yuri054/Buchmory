@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +57,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.buchmory.app.BuildConfig
@@ -83,6 +86,11 @@ fun SettingsScreen(
     var restoreUri by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     LaunchedEffect(Unit) { viewModel.messages.collect { snackbar.showSnackbar(it) } }
+
+    // Updates are left to Gildroid Manager when it's installed.
+    val context = LocalContext.current
+    var managed by remember { mutableStateOf(GildroidManager.isInstalled(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { managed = GildroidManager.isInstalled(context) }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         uri?.let(viewModel::export)
@@ -176,12 +184,21 @@ fun SettingsScreen(
                 headlineContent = { Text("Buchmory ${BuildConfig.VERSION_NAME}") },
                 supportingContent = { Text("Book data from Google Books and Open Library. Your library stays on this device.") },
             )
-            ListItem(
-                modifier = Modifier.clickable(onClick = onCheckForUpdates),
-                leadingContent = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
-                headlineContent = { Text("Check for updates") },
-                supportingContent = { Text("Download and install the latest release") },
-            )
+            if (managed) {
+                ListItem(
+                    modifier = Modifier.clickable { GildroidManager.open(context) },
+                    leadingContent = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+                    headlineContent = { Text("Updates come from Gildroid Manager") },
+                    supportingContent = { Text("Tap to open Gildroid Manager") },
+                )
+            } else {
+                ListItem(
+                    modifier = Modifier.clickable(onClick = onCheckForUpdates),
+                    leadingContent = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+                    headlineContent = { Text("Check for updates") },
+                    supportingContent = { Text("Download and install the latest release") },
+                )
+            }
         }
     }
 

@@ -51,6 +51,7 @@ import com.buchmory.app.ui.notes.NotesScreen
 import com.buchmory.app.ui.search.SearchScreen
 import com.buchmory.app.ui.settings.SettingsScreen
 import com.buchmory.app.ui.update.UpdateDialog
+import com.buchmory.app.data.GildroidManager
 import com.buchmory.app.ui.words.WordEditScreen
 
 object Routes {
@@ -104,8 +105,8 @@ fun BuchmoryAppUi() {
     LaunchedEffect(Unit) {
         app.repository.logMessages.collect { snackbar.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Long) }
     }
-    // Quietly look for a new release once per app start.
-    LaunchedEffect(Unit) { updater.check(silent = true) }
+    // Quietly look for a new release once per app start, unless Gildroid Manager keeps Buchmory up to date.
+    LaunchedEffect(Unit) { if (!GildroidManager.isInstalled(app)) updater.check(silent = true) }
     UpdateDialog(updater)
 
     Scaffold(

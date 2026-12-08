@@ -8,6 +8,8 @@
     <!-- So Buchmory can tell whether Word Nerd is installed. -->
     <queries>
         <package android:name="io.github.yuri054.wordnerd" />
+        <!-- Gildroid Manager: when it's installed, updates are left to it. -->
+        <package android:name="io.github.yuri054.gildroid" />
     </queries>
 
     <application
