@@ -105,6 +105,10 @@ fun BuchmoryAppUi() {
     LaunchedEffect(Unit) {
         app.repository.logMessages.collect { snackbar.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Long) }
     }
+    // A book just finished, from any screen: celebrate it.
+    var celebrating by remember { mutableStateOf<com.buchmory.app.data.Book?>(null) }
+    LaunchedEffect(Unit) { app.repository.finishedBooks.collect { celebrating = it } }
+    celebrating?.let { b -> androidx.compose.runtime.key(b.id) { com.buchmory.app.ui.components.FinishCelebration(b, onDone = { celebrating = null }) } }
     // Quietly look for a new release once per app start, unless Gildroid Manager keeps Buchmory up to date.
     LaunchedEffect(Unit) { if (!GildroidManager.isInstalled(app)) updater.check(silent = true) }
     UpdateDialog(updater)

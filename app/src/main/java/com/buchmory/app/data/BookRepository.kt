@@ -27,6 +27,9 @@ class BookRepository(
     /** Short messages to show after logging, e.g. the estimated finish date. */
     val logMessages = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
 
+    /** A book that has just become finished, however it happened, for the celebration. */
+    val finishedBooks = kotlinx.coroutines.flow.MutableSharedFlow<Book>(extraBufferCapacity = 2)
+
     /** Online search across Google Books and Open Library. */
     suspend fun searchBooks(query: String, language: SearchLanguage = SearchLanguage.ANY): List<BookSearchResult> =
         search.search(query, language)
@@ -51,8 +54,13 @@ class BookRepository(
 
     suspend fun getBook(id: Long): Book? = books.get(id)
 
-    suspend fun saveBook(book: Book): Long =
-        if (book.id == 0L) books.insert(book) else book.id.also { books.update(book) }
+    suspend fun saveBook(book: Book): Long {
+        if (book.id == 0L) return books.insert(book)
+        val before = books.get(book.id)
+        books.update(book)
+        if (before != null && before.status != ReadingStatus.FINISHED && book.status == ReadingStatus.FINISHED) finishedBooks.tryEmit(book)
+        return book.id
+    }
 
     suspend fun deleteBook(book: Book) {
         val photos = memos.getForBook(book.id).mapNotNull { it.photoPath }
@@ -115,6 +123,7 @@ class BookRepository(
             finishDate = if (finished) book.finishDate ?: date else book.finishDate,
         )
         books.update(updated)
+        if (book.status != ReadingStatus.FINISHED && newStatus == ReadingStatus.FINISHED) finishedBooks.tryEmit(updated)
         return updated
     }
 
