@@ -1,6 +1,6 @@
 ## What's new
 
-- A home-screen widget: hold the home screen, tap Widgets and find Buchmory. It shows the book you're reading, how far in you are, and your reading streak. Tap it to open Buchmory.
+- A celebration when you finish a book: the cover springs up over turning rays of light, confetti bursts and rains down, and "Finished!" hops in with how many pages and days it took. It plays whenever a book becomes finished, whether you log the last page, set it to Finished, or edit it. Tap anywhere to carry on.
 
 ## Install
 
