@@ -1,6 +1,7 @@
 ## What's new
 
-- A celebration when you finish a book: the cover springs up over turning rays of light, confetti bursts and rains down, and "Finished!" hops in with how many pages and days it took. It plays whenever a book becomes finished, whether you log the last page, set it to Finished, or edit it. Tap anywhere to carry on.
+- A more forgiving reading streak: it only ends if you miss more than two days in any week, so a missed day or a weekend off no longer resets it.
+- A daily reminder, if you want one: turn it on in Settings > Reminder and pick a time. It stays quiet once you've read that day, and mentions your streak.
 
 ## Install
 
