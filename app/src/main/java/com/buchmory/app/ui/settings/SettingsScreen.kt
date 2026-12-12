@@ -134,6 +134,9 @@ fun SettingsScreen(
                 supportingContent = { Text(language.label) },
             )
 
+            Section("Reminder")
+            com.buchmory.app.reminder.StreakReminderSettings()
+
             Section("Appearance")
             ListItem(
                 modifier = Modifier.clickable { dialog = SettingsDialog.THEME },

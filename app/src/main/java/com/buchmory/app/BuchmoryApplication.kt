@@ -22,5 +22,7 @@ class BuchmoryApplication : Application() {
         // Ask Play services to fetch the text recognition model in the background, so it's
         // ready the first time someone picks text from a page photo.
         runCatching { TextScanner.prepare(this) }
+        // The daily reminder's alarm, in case it was lost (after a force stop, say).
+        runCatching { com.buchmory.app.reminder.StreakReminder.sync(this) }
     }
 }

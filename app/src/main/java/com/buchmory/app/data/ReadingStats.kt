@@ -82,36 +82,13 @@ object ReadingStats {
     }
 
     /**
-     * Number of consecutive days, ending today (or yesterday, so the streak isn't lost
-     * before today's reading), on which at least one session was logged.
+     * Days read in the streak running up to today. Forgiving: it only ends after more than two
+     * missed days in a week (see [Streaks]).
      */
-    fun currentStreak(sessionDates: Collection<LocalDate>, today: LocalDate = LocalDate.now()): Int {
-        val days = sessionDates.toHashSet()
-        var day = when {
-            today in days -> today
-            today.minusDays(1) in days -> today.minusDays(1)
-            else -> return 0
-        }
-        var streak = 0
-        while (day in days) {
-            streak++
-            day = day.minusDays(1)
-        }
-        return streak
-    }
+    fun currentStreak(sessionDates: Collection<LocalDate>, today: LocalDate = LocalDate.now()): Int =
+        Streaks.current(sessionDates, today)
 
-    fun longestStreak(sessionDates: Collection<LocalDate>): Int {
-        val sorted = sessionDates.distinct().sorted()
-        var best = 0
-        var run = 0
-        var prev: LocalDate? = null
-        for (d in sorted) {
-            run = if (prev != null && prev.plusDays(1) == d) run + 1 else 1
-            best = maxOf(best, run)
-            prev = d
-        }
-        return best
-    }
+    fun longestStreak(sessionDates: Collection<LocalDate>): Int = Streaks.longest(sessionDates)
 
     fun currentYear(): Int = Year.now().value
 }

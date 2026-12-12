@@ -14,7 +14,8 @@ class ReadingStatsTest {
     @Test
     fun streakCountsBackFromToday() {
         val dates = listOf(today, today.minusDays(1), today.minusDays(2), today.minusDays(4))
-        assertEquals(3, ReadingStats.currentStreak(dates, today))
+        // One missed day doesn't end it.
+        assertEquals(4, ReadingStats.currentStreak(dates, today))
     }
 
     @Test
@@ -24,8 +25,16 @@ class ReadingStatsTest {
     }
 
     @Test
-    fun streakIsZeroAfterAMissedDay() {
-        assertEquals(0, ReadingStats.currentStreak(listOf(today.minusDays(2)), today))
+    fun streakSurvivesTwoMissedDaysButNotThree() {
+        assertEquals(1, ReadingStats.currentStreak(listOf(today.minusDays(3)), today))
+        assertEquals(0, ReadingStats.currentStreak(listOf(today.minusDays(4)), today))
+    }
+
+    @Test
+    fun streakEndsAfterThreeMissesInAWeek() {
+        // Every other day: the third miss within seven days ends it.
+        val dates = listOf(0L, 2, 4, 6, 8).map { today.minusDays(it) }
+        assertEquals(3, ReadingStats.currentStreak(dates, today))
     }
 
     @Test
